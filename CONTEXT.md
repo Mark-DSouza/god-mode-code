@@ -164,3 +164,11 @@ A User's standing within a Discipline: the average of their best Run on each of
 at least five distinct Challenges. Deliberately not their single best Run, which
 would rank whoever found the easiest Challenge.
 _Avoid_: Overall score, rating, total
+
+**Period**:
+How far back a Discipline's Leaderboard looks, by when each Run was completed:
+Today, This Week, or All Time. Today and This Week are rolling — the last
+twenty-four hours and the last seven days — because a board with Users in every
+timezone has no single midnight. Runs are filtered by Period before each User's
+best per Challenge is taken.
+_Avoid_: Time range, window, timeframe

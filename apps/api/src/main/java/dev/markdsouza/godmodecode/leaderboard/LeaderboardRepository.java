@@ -117,11 +117,14 @@ class LeaderboardRepository {
      * {@code DISTINCT ON (user_id, passage_id)} keeps each User's best Run per
      * Challenge, after the period has filtered Runs by completion time — so a
      * week's board is built from the week's best, not from all-time bests that
-     * happen to be recent. The average is over those, so forty attempts at one
+     * happen to be recent. The average is over those, so forty Runs of one
      * Passage are one Challenge contributing one figure.
      *
      * {@code rank()} runs only over Users at or above the threshold, so an
-     * unranked User never takes a position from a ranked one. Ties are ordered
+     * unranked User never takes a position from a ranked one. It orders by the
+     * exact average, so two Users who both round to 95.0 are not tied unless
+     * they really are; equal-WPM Runs on one Challenge resolve to the earlier,
+     * as on a Passage's board, so the averaged Accuracy is stable. Ties are ordered
      * among themselves by Handle, which decides the list's order and never the
      * number printed on it.
      *
@@ -133,15 +136,16 @@ class LeaderboardRepository {
         return jdbc.query(
                 """
                 WITH best AS (
-                    SELECT DISTINCT ON (r.user_id, r.passage_id) r.user_id, r.wpm, r.accuracy
+                    SELECT DISTINCT ON (r.user_id, r.passage_id) r.user_id, r.wpm, r.accuracy, r.completed_at
                     FROM typing_runs r
                     JOIN passages p ON p.id = r.passage_id
                     WHERE p.discipline = ?
                       AND (?::interval IS NULL OR r.completed_at >= now() - ?::interval)
-                    ORDER BY r.user_id, r.passage_id, r.wpm DESC
+                    ORDER BY r.user_id, r.passage_id, r.wpm DESC, r.completed_at
                 ),
                 standing AS (
                     SELECT user_id,
+                           avg(wpm) AS exact_wpm,
                            round(avg(wpm), 1) AS wpm,
                            round(avg(accuracy), 1) AS accuracy,
                            count(*) AS challenges
@@ -151,7 +155,7 @@ class LeaderboardRepository {
                 ranked AS (
                     SELECT s.*,
                            CASE WHEN s.challenges >= ?
-                                THEN rank() OVER (PARTITION BY s.challenges >= ? ORDER BY s.wpm DESC)
+                                THEN rank() OVER (PARTITION BY s.challenges >= ? ORDER BY s.exact_wpm DESC)
                            END::int AS position
                     FROM standing s
                 )
@@ -160,7 +164,7 @@ class LeaderboardRepository {
                 FROM ranked r
                 JOIN users u ON u.id = r.user_id
                 WHERE r.position <= ? OR r.user_id = ?
-                ORDER BY r.position NULLS LAST, u.handle
+                ORDER BY r.position NULLS LAST, r.exact_wpm DESC, u.handle
                 """,
                 (rs, row) -> new DisciplineRanking(
                         rs.getObject("position", Integer.class),

@@ -13,9 +13,6 @@
     "name" : "Users",
     "description" : "Anyone who has played, Claimed or otherwise"
   }, {
-    "name" : "Leaderboards",
-    "description" : "Rankings by best Run, per Challenge and per Discipline"
-  }, {
     "name" : "Challenges",
     "description" : "Being handed something to type"
   }, {
@@ -30,6 +27,9 @@
   }, {
     "name" : "Profile",
     "description" : "Personal Bests and recent Runs, derived from a User's Runs"
+  }, {
+    "name" : "Leaderboards",
+    "description" : "Leaderboards by best Run, per Challenge and per Discipline"
   }, {
     "name" : "Typing Runs",
     "description" : "Runs against a Passage, verified server-side"

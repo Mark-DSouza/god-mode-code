@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
  * list of hundreds to see its ranking.
  */
 @RestController
-@Tag(name = "Leaderboards", description = "Rankings by best Run, per Challenge and per Discipline")
+@Tag(name = "Leaderboards", description = "Leaderboards by best Run, per Challenge and per Discipline")
 public class LeaderboardController {
 
     /**

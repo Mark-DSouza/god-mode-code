@@ -274,6 +274,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/disciplines/{discipline}/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one Discipline's Leaderboard
+         * @description Users ranked by their Discipline Ranking: the average of their best Run on each distinct Challenge, over at least `minimumChallenges` of them. Not their single best Run, which would rank whoever found the easiest Passage.
+         *
+         *     `period` filters Runs by completion time — the last day, the last week, or all of them — before the best per Challenge is taken. Defaults to `ALL_TIME`.
+         *
+         *     `entries` holds ranked Users only. `you` carries the requesting User's row whether ranked or not, with `position` null and `challenges` saying how many they have while unranked.
+         *
+         *     The Code Discipline is ranked by solve duration and is not served here.
+         */
+        get: operations["forDiscipline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -723,6 +749,54 @@ export interface components {
              */
             version: string;
         };
+        /** @description Users ranked by their average best Run across distinct Challenges in one Discipline */
+        DisciplineLeaderboard: {
+            /**
+             * @description One of the three ways to play
+             * @enum {string}
+             */
+            discipline: "QUOTES" | "PROSE" | "CODE";
+            /**
+             * @description How far back a Discipline's Leaderboard looks, by Run completion time
+             * @enum {string}
+             */
+            period: "TODAY" | "THIS_WEEK" | "ALL_TIME";
+            entries: components["schemas"]["DisciplineRanking"][];
+            /** @description The requesting User's own row, ranked or not */
+            you?: components["schemas"]["DisciplineRanking"];
+            /**
+             * Format: int32
+             * @description Distinct Challenges needed before a User is ranked
+             * @example 5
+             */
+            minimumChallenges: number;
+        };
+        /** @description A User's average best Run across distinct Challenges in one Discipline */
+        DisciplineRanking: {
+            /**
+             * Format: int32
+             * @description Standing, with ties sharing a position; null while unranked
+             * @example 3
+             */
+            position?: number;
+            user: components["schemas"]["User"];
+            /**
+             * @description Average WPM of the best Run per Challenge
+             * @example 118.4
+             */
+            wpm: number;
+            /**
+             * @description Average Accuracy of those same Runs
+             * @example 97.9
+             */
+            accuracy: number;
+            /**
+             * Format: int32
+             * @description Distinct Challenges the average covers
+             * @example 7
+             */
+            challenges: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1141,6 +1215,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthStatus"];
                 };
+            };
+        };
+    };
+    forDiscipline: {
+        parameters: {
+            query?: {
+                period?: "TODAY" | "THIS_WEEK" | "ALL_TIME";
+            };
+            header?: never;
+            path: {
+                discipline: "QUOTES" | "PROSE" | "CODE";
+            };
+            cookie?: {
+                gmc_recognition?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ranking, and where the asker stands in it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineLeaderboard"];
+                };
+            };
+            /** @description The Code Discipline, which is not ranked by WPM */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,4 +1,10 @@
-import { type Leaderboard, createApiClient } from "@gmc/api-client";
+import {
+  type Discipline,
+  type DisciplineLeaderboard,
+  type Leaderboard,
+  type Period,
+  createApiClient,
+} from "@gmc/api-client";
 import { useQuery } from "@tanstack/react-query";
 
 const api = createApiClient();
@@ -24,6 +30,26 @@ export function usePassageLeaderboard(passageId: string) {
     queryFn: async (): Promise<Leaderboard> => {
       const result = await api.GET("/api/passages/{passageId}/leaderboard", {
         params: { path: { passageId } },
+      });
+      if (result.data) return result.data;
+
+      throw new Error(`Could not read the Leaderboard (status ${result.response.status})`);
+    },
+  });
+}
+
+/**
+ * Who is best across a whole Discipline, over a period.
+ *
+ * Keyed by both, so flicking between tabs serves each from the query cache
+ * rather than refetching what was read a moment ago.
+ */
+export function useDisciplineLeaderboard(discipline: Discipline, period: Period) {
+  return useQuery({
+    queryKey: ["leaderboard", "discipline", discipline, period],
+    queryFn: async (): Promise<DisciplineLeaderboard> => {
+      const result = await api.GET("/api/disciplines/{discipline}/leaderboard", {
+        params: { path: { discipline }, query: { period } },
       });
       if (result.data) return result.data;
 

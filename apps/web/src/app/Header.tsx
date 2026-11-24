@@ -8,8 +8,8 @@ const UNKNOWN = "—";
 /**
  * The chrome bar: the wordmark on the left, who you are on the right.
  *
- * The mockups put nav between them. Nothing is built to navigate to yet, so it
- * is left out rather than stubbed — a row of buttons that do nothing reads as a
+ * The mockups put nav between them. Only the Leaderboard is built to navigate
+ * to, so it is the only entry — a row of buttons that do nothing reads as a
  * broken site rather than an unfinished one.
  *
  * <h2>Why the wordmark folds</h2>
@@ -28,7 +28,13 @@ const UNKNOWN = "—";
  * the mockup's mobile header drops it only because the mockup had no Handle to
  * show.
  */
-export function Header({ onOpenProfile }: { onOpenProfile: () => void }) {
+export function Header({
+  onOpenProfile,
+  onOpenLeaderboard,
+}: {
+  onOpenProfile: () => void;
+  onOpenLeaderboard: () => void;
+}) {
   const user = useCurrentUser();
   const handle = user.data?.handle;
   // An empty header is indistinguishable from a rendering fault. A dash says
@@ -42,6 +48,16 @@ export function Header({ onOpenProfile }: { onOpenProfile: () => void }) {
       <div className="mx-auto flex w-full max-w-[var(--container-app)] items-center justify-between gap-3">
         <Wordmark size={20} text={false} className="min-[480px]:hidden" />
         <Wordmark size={20} className="hidden min-[480px]:inline-flex" />
+
+        <nav aria-label="Main" className="ml-auto">
+          <button
+            type="button"
+            onClick={onOpenLeaderboard}
+            className="cursor-pointer rounded-sm font-display text-2xs tracking-wider text-muted uppercase hover:text-body min-[480px]:text-xs"
+          >
+            Leaderboard
+          </button>
+        </nav>
 
         {/* The tile keeps its space while the request is in flight, so nothing
             jumps sideways when the Handle lands.

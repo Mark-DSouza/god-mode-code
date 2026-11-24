@@ -17,6 +17,7 @@ import { PatternBrowser } from "../code/PatternBrowser.tsx";
 import { SolveResultScreen } from "../code/SolveResultScreen.tsx";
 import { SolveScreen } from "../code/SolveScreen.tsx";
 import { Badge } from "../design-system/index.ts";
+import { DisciplineLeaderboardScreen } from "../leaderboard/DisciplineLeaderboardScreen.tsx";
 import { ProfileScreen } from "../profile/ProfileScreen.tsx";
 import { HomeScreen } from "../run/HomeScreen.tsx";
 import { ResultScreen } from "../run/ResultScreen.tsx";
@@ -45,6 +46,8 @@ type Screen =
   // The one screen that is about the player rather than about a Challenge, and
   // the one that would be worth a URL if any of them were.
   | { name: "profile" }
+  // Who is best across a Discipline. Public, and reachable before playing.
+  | { name: "leaderboard" }
   // Two buttons and nothing else (ADR-0011). Reached only from the
   // contextual prompt after a Run, never from a persistent header nag.
   | { name: "signing-in" }
@@ -100,7 +103,10 @@ export function App() {
       <RainBackdrop />
 
       <div className="relative flex min-h-dvh flex-col" style={{ zIndex: "var(--z-content)" }}>
-        <Header onOpenProfile={() => setScreen({ name: "profile" })} />
+        <Header
+          onOpenProfile={() => setScreen({ name: "profile" })}
+          onOpenLeaderboard={() => setScreen({ name: "leaderboard" })}
+        />
 
         <main className="mx-auto flex w-full max-w-[var(--container-app)] flex-1 flex-col justify-center gap-6 px-5 py-9">
           {screen.name === "choosing" && (
@@ -166,6 +172,10 @@ export function App() {
               pending={request.isPending}
               failed={request.isError}
             />
+          )}
+
+          {screen.name === "leaderboard" && (
+            <DisciplineLeaderboardScreen onLeave={() => setScreen({ name: "choosing" })} />
           )}
 
           {screen.name === "solved" && (

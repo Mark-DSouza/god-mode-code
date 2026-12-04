@@ -5,7 +5,7 @@ import {
   type Period,
   createApiClient,
 } from "@gmc/api-client";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 const api = createApiClient();
 
@@ -47,6 +47,9 @@ export function usePassageLeaderboard(passageId: string) {
 export function useDisciplineLeaderboard(discipline: Discipline, period: Period) {
   return useQuery({
     queryKey: ["leaderboard", "discipline", discipline, period],
+    // The last board stays up while the next loads, so a tab change does not
+    // blank the table between two answers.
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<DisciplineLeaderboard> => {
       const result = await api.GET("/api/disciplines/{discipline}/leaderboard", {
         params: { path: { discipline }, query: { period } },

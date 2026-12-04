@@ -107,8 +107,8 @@ class DisciplineLeaderboardEndpointTest extends AbstractIntegrationTest {
         // The shortcut: one Passage ground until it is fast, and the minimum
         // anywhere else. Ranked by best single Run, this User is first by sixty
         // WPM.
-        for (int attempt = 0; attempt < 10; attempt++) {
-            typed(grinder, prose.get(0), 110 + attempt * 5);
+        for (int run = 0; run < 10; run++) {
+            typed(grinder, prose.get(0), 110 + run * 5);
         }
         for (int i = 1; i < LeaderboardService.MINIMUM_CHALLENGES; i++) {
             typed(grinder, prose.get(i), 60);
@@ -127,7 +127,7 @@ class DisciplineLeaderboardEndpointTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("only each User's best Run on a Challenge feeds the average, however many attempts")
+    @DisplayName("only each User's best Run on a Challenge feeds the average, however many Runs")
     void onlyTheBestRunPerChallengeCounts() {
         Browser persistent = Browser.arrivingAt(http);
         typed(persistent, prose.get(0), 60);
@@ -140,7 +140,7 @@ class DisciplineLeaderboardEndpointTest extends AbstractIntegrationTest {
 
         DisciplineRanking row = read(persistent, "PROSE", "ALL_TIME").you();
 
-        // Four attempts at one Passage are one Challenge, contributing their best:
+        // Four Runs of one Passage are one Challenge, contributing their best:
         // (120 + 100 × 4) / 5. Averaging every Run would read 92.5 and count
         // eight Challenges.
         assertThat(row.challenges()).isEqualTo(LeaderboardService.MINIMUM_CHALLENGES);
@@ -150,18 +150,18 @@ class DisciplineLeaderboardEndpointTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Today, This Week and All Time each count only Runs completed within them")
     void eachPeriodFiltersByCompletionTime() {
-        Browser player = Browser.arrivingAt(http);
+        Browser typist = Browser.arrivingAt(http);
         for (int i = 0; i < LeaderboardService.MINIMUM_CHALLENGES; i++) {
-            typed(player, prose.get(i), 160, Duration.ofDays(30));
-            typed(player, prose.get(i), 140, Duration.ofDays(3));
-            typed(player, prose.get(i), 100, Duration.ofHours(2));
+            typed(typist, prose.get(i), 160, Duration.ofDays(30));
+            typed(typist, prose.get(i), 140, Duration.ofDays(3));
+            typed(typist, prose.get(i), 100, Duration.ofHours(2));
         }
 
-        // Each window takes the best Run per Challenge from the Runs inside it,
-        // so the month-old 160s count only when the window reaches back to them.
-        assertThat(read(player, "PROSE", "TODAY").you().wpm()).isEqualByComparingTo("100.0");
-        assertThat(read(player, "PROSE", "THIS_WEEK").you().wpm()).isEqualByComparingTo("140.0");
-        assertThat(read(player, "PROSE", "ALL_TIME").you().wpm()).isEqualByComparingTo("160.0");
+        // Each Period takes the best Run per Challenge from the Runs inside it,
+        // so the month-old 160s count only when the Period reaches back to them.
+        assertThat(read(typist, "PROSE", "TODAY").you().wpm()).isEqualByComparingTo("100.0");
+        assertThat(read(typist, "PROSE", "THIS_WEEK").you().wpm()).isEqualByComparingTo("140.0");
+        assertThat(read(typist, "PROSE", "ALL_TIME").you().wpm()).isEqualByComparingTo("160.0");
     }
 
     @Test

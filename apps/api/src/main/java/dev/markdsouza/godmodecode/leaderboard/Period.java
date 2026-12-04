@@ -5,8 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * How far back a Discipline's Leaderboard looks, by when each Run was completed.
  *
- * Rolling windows rather than calendar ones. "Today" for a site with players in
- * every timezone has no single midnight, and a calendar window empties the board
+ * Rolling rather than calendar days. "Today" for a site with Users in
+ * every timezone has no single midnight, and a calendar day empties the board
  * for everybody at once; the last twenty-four hours means the same thing
  * wherever the asker is.
  */

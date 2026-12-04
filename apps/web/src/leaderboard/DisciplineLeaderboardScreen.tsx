@@ -117,7 +117,7 @@ export function DisciplineLeaderboardScreen({ onLeave }: { onLeave: () => void }
 
       {board.isPending && (
         <p role="status" className="font-display text-sm tracking-wide text-muted uppercase">
-          Reading the ranking
+          Reading the Leaderboard
         </p>
       )}
 

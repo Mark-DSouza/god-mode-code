@@ -14,12 +14,14 @@ import { DISCIPLINES, PLAYABLE_DISCIPLINES } from "./disciplines.ts";
 export function HomeScreen({
   status,
   onStart,
+  onOpenLeaderboard,
   pending,
   failed,
 }: {
   /** The backend status pill. Passed in rather than read here, so this screen stays about choosing. */
   status?: ReactNode;
   onStart: (discipline: Discipline) => void;
+  onOpenLeaderboard: () => void;
   pending: boolean;
   failed: boolean;
 }) {
@@ -56,6 +58,12 @@ export function HomeScreen({
             screen does not begin. */}
         <Button size="lg" disabled={pending} onClick={() => onStart(chosen)}>
           {chosen === "CODE" ? "Browse Patterns" : pending ? "Dealing you a Passage" : "Start Run"}
+        </Button>
+
+        {/* Here rather than in the header: the header's width is budgeted for
+            the longest Handle at 320px, and a nav item there cuts it off. */}
+        <Button variant="ghost" onClick={onOpenLeaderboard}>
+          Leaderboard
         </Button>
 
         {failed && (

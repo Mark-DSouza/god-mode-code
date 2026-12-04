@@ -103,16 +103,14 @@ export function App() {
       <RainBackdrop />
 
       <div className="relative flex min-h-dvh flex-col" style={{ zIndex: "var(--z-content)" }}>
-        <Header
-          onOpenProfile={() => setScreen({ name: "profile" })}
-          onOpenLeaderboard={() => setScreen({ name: "leaderboard" })}
-        />
+        <Header onOpenProfile={() => setScreen({ name: "profile" })} />
 
         <main className="mx-auto flex w-full max-w-[var(--container-app)] flex-1 flex-col justify-center gap-6 px-5 py-9">
           {screen.name === "choosing" && (
             <HomeScreen
               status={<BackendStatus />}
               onStart={start}
+              onOpenLeaderboard={() => setScreen({ name: "leaderboard" })}
               pending={request.isPending}
               failed={request.isError}
             />

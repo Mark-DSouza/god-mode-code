@@ -36,6 +36,9 @@ export type Verdict = SolveRun["verdict"];
 
 export type Leaderboard = components["schemas"]["Leaderboard"];
 export type LeaderboardEntry = components["schemas"]["LeaderboardEntry"];
+export type DisciplineLeaderboard = components["schemas"]["DisciplineLeaderboard"];
+export type DisciplineRanking = components["schemas"]["DisciplineRanking"];
+export type Period = DisciplineLeaderboard["period"];
 
 export type Profile = components["schemas"]["Profile"];
 export type PersonalBest = components["schemas"]["PersonalBest"];

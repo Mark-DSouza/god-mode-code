@@ -1,5 +1,6 @@
 package dev.markdsouza.godmodecode.leaderboard;
 
+import dev.markdsouza.godmodecode.typing.Discipline;
 import dev.markdsouza.godmodecode.user.RecognitionCookie;
 import dev.markdsouza.godmodecode.user.User;
 import dev.markdsouza.godmodecode.user.UserService;
@@ -19,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -31,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
  * list of hundreds to see its ranking.
  */
 @RestController
-@Tag(name = "Leaderboards", description = "Rankings by best Run, per Challenge")
+@Tag(name = "Leaderboards", description = "Leaderboards by best Run, per Challenge and per Discipline")
 public class LeaderboardController {
 
     /**
@@ -106,6 +108,52 @@ public class LeaderboardController {
                         // same player is the hit this is here for. Without it a
                         // shared cache would serve one player's pinned row to
                         // everybody behind it.
+                        .header(HttpHeaders.VARY, HttpHeaders.COOKIE)
+                        .body(leaderboard))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping(path = "/api/disciplines/{discipline}/leaderboard", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Read one Discipline's Leaderboard",
+            description = """
+                    Users ranked by their Discipline Ranking: the average of their best Run on each \
+                    distinct Challenge, over at least `minimumChallenges` of them. Not their single \
+                    best Run, which would rank whoever found the easiest Passage.
+
+                    `period` filters Runs by completion time — the last day, the last week, or all \
+                    of them — before the best per Challenge is taken. Defaults to `ALL_TIME`.
+
+                    `entries` holds ranked Users only. `you` carries the requesting User's row \
+                    whether ranked or not, with `position` null and `challenges` saying how many \
+                    they have while unranked.
+
+                    The Code Discipline is ranked by solve duration and is not served here.
+                    """)
+    @ApiResponses({
+        @ApiResponse(
+                responseCode = "200",
+                description = "The ranking, and where the asker stands in it",
+                content = @Content(
+                        mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = DisciplineLeaderboard.class))),
+        @ApiResponse(responseCode = "404", description = "The Code Discipline, which is not ranked by WPM", content = @Content)
+    })
+    public ResponseEntity<DisciplineLeaderboard> forDiscipline(
+            @PathVariable Discipline discipline,
+            @RequestParam(defaultValue = "ALL_TIME") Period period,
+            @CookieValue(name = RecognitionCookie.NAME, required = false) String recognitionKey) {
+
+        UUID viewerId = Optional.ofNullable(recognitionKey)
+                .flatMap(users::recognise)
+                .map(User::id)
+                .orElse(null);
+
+        return leaderboards
+                .forDiscipline(discipline, period, viewerId)
+                // Cached and keyed by browser for the reason the Passage board is.
+                .map(leaderboard -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.maxAge(BRIEFLY).cachePublic())
                         .header(HttpHeaders.VARY, HttpHeaders.COOKIE)
                         .body(leaderboard))
                 .orElseGet(() -> ResponseEntity.notFound().build());

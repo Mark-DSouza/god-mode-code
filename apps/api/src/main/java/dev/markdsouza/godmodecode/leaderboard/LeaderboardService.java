@@ -1,5 +1,6 @@
 package dev.markdsouza.godmodecode.leaderboard;
 
+import dev.markdsouza.godmodecode.typing.Discipline;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +44,13 @@ public class LeaderboardService {
      */
     static final int PUBLISHED = 10;
 
+    /**
+     * Distinct Challenges a User needs in a Discipline before they hold a
+     * Discipline Ranking (CONTEXT.md). Below it they are unranked rather than
+     * ranked badly: an average of two Passages is mostly a measure of which two.
+     */
+    public static final int MINIMUM_CHALLENGES = 5;
+
     private final LeaderboardRepository boards;
 
     LeaderboardService(LeaderboardRepository boards) {
@@ -84,6 +92,36 @@ public class LeaderboardService {
                     board.participants(),
                     MINIMUM_PARTICIPANTS);
         });
+    }
+
+    /**
+     * The Leaderboard for a whole Discipline over a period, as the given User
+     * should see it.
+     *
+     * @return empty for the Code Discipline, which is ranked by solve duration
+     *         rather than WPM and is not ranked here.
+     */
+    public Optional<DisciplineLeaderboard> forDiscipline(Discipline discipline, Period period, UUID viewerId) {
+        if (discipline == Discipline.CODE) {
+            return Optional.empty();
+        }
+        List<DisciplineRanking> rows =
+                boards.forDiscipline(discipline, period, viewerId, MINIMUM_CHALLENGES, PUBLISHED);
+        return Optional.of(new DisciplineLeaderboard(
+                discipline,
+                period,
+                // The viewer's row came back too, ranked far below or not at all;
+                // only the published top goes in the list.
+                rows.stream()
+                        .filter(row -> row.position() != null && row.position() <= PUBLISHED)
+                        .toList(),
+                viewerId == null
+                        ? null
+                        : rows.stream()
+                                .filter(row -> row.user().id().equals(viewerId))
+                                .findFirst()
+                                .orElse(null),
+                MINIMUM_CHALLENGES));
     }
 
     /**

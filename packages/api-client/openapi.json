@@ -13,9 +13,6 @@
     "name" : "Users",
     "description" : "Anyone who has played, Claimed or otherwise"
   }, {
-    "name" : "Leaderboards",
-    "description" : "Rankings by best Run, per Challenge"
-  }, {
     "name" : "Challenges",
     "description" : "Being handed something to type"
   }, {
@@ -30,6 +27,9 @@
   }, {
     "name" : "Profile",
     "description" : "Personal Bests and recent Runs, derived from a User's Runs"
+  }, {
+    "name" : "Leaderboards",
+    "description" : "Leaderboards by best Run, per Challenge and per Discipline"
   }, {
     "name" : "Typing Runs",
     "description" : "Runs against a Passage, verified server-side"
@@ -514,6 +514,56 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/disciplines/{discipline}/leaderboard" : {
+      "get" : {
+        "tags" : [ "Leaderboards" ],
+        "summary" : "Read one Discipline's Leaderboard",
+        "description" : "Users ranked by their Discipline Ranking: the average of their best Run on each distinct Challenge, over at least `minimumChallenges` of them. Not their single best Run, which would rank whoever found the easiest Passage.\n\n`period` filters Runs by completion time — the last day, the last week, or all of them — before the best per Challenge is taken. Defaults to `ALL_TIME`.\n\n`entries` holds ranked Users only. `you` carries the requesting User's row whether ranked or not, with `position` null and `challenges` saying how many they have while unranked.\n\nThe Code Discipline is ranked by solve duration and is not served here.\n",
+        "operationId" : "forDiscipline",
+        "parameters" : [ {
+          "name" : "discipline",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "One of the three ways to play",
+            "enum" : [ "QUOTES", "PROSE", "CODE" ]
+          }
+        }, {
+          "name" : "period",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ALL_TIME",
+            "description" : "How far back a Discipline's Leaderboard looks, by Run completion time",
+            "enum" : [ "TODAY", "THIS_WEEK", "ALL_TIME" ]
+          }
+        }, {
+          "name" : "gmc_recognition",
+          "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The ranking, and where the asker stands in it",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DisciplineLeaderboard"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "The Code Discipline, which is not ranked by WPM"
           }
         }
       }
@@ -1126,6 +1176,71 @@
           }
         },
         "required" : [ "database", "judge", "status", "version" ]
+      },
+      "DisciplineLeaderboard" : {
+        "type" : "object",
+        "description" : "Users ranked by their average best Run across distinct Challenges in one Discipline",
+        "properties" : {
+          "discipline" : {
+            "type" : "string",
+            "description" : "One of the three ways to play",
+            "enum" : [ "QUOTES", "PROSE", "CODE" ]
+          },
+          "period" : {
+            "type" : "string",
+            "description" : "How far back a Discipline's Leaderboard looks, by Run completion time",
+            "enum" : [ "TODAY", "THIS_WEEK", "ALL_TIME" ]
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DisciplineRanking"
+            }
+          },
+          "you" : {
+            "$ref" : "#/components/schemas/DisciplineRanking",
+            "description" : "The requesting User's own row, ranked or not"
+          },
+          "minimumChallenges" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Distinct Challenges needed before a User is ranked",
+            "example" : 5
+          }
+        },
+        "required" : [ "discipline", "entries", "minimumChallenges", "period" ]
+      },
+      "DisciplineRanking" : {
+        "type" : "object",
+        "description" : "A User's average best Run across distinct Challenges in one Discipline",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Standing, with ties sharing a position; null while unranked",
+            "example" : 3
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/User"
+          },
+          "wpm" : {
+            "type" : "number",
+            "description" : "Average WPM of the best Run per Challenge",
+            "example" : 118.4
+          },
+          "accuracy" : {
+            "type" : "number",
+            "description" : "Average Accuracy of those same Runs",
+            "example" : 97.9
+          },
+          "challenges" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Distinct Challenges the average covers",
+            "example" : 7
+          }
+        },
+        "required" : [ "accuracy", "challenges", "user", "wpm" ]
       }
     },
     "securitySchemes" : {

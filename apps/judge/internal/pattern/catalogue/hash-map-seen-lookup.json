@@ -5,6 +5,7 @@
   "seniority": "Junior",
   "entryPoint": "pair_sum",
   "scaffold": "def pair_sum(numbers, target):",
+  "referenceSolution": "    seen = {}\n    for index, number in enumerate(numbers):\n        if target - number in seen:\n            return [seen[target - number], index]\n        seen[number] = index\n    return []",
   "exampleTests": [
     {
       "name": "the pair is the first two numbers",

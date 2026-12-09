@@ -43,6 +43,10 @@ type report struct {
 	Passed  int    `json:"passed"`
 	Total   int    `json:"total"`
 	Detail  string `json:"detail"`
+	// ExampleTestFailures and HiddenTestsFailed are the harness's split of
+	// what failed: Example Tests by name, Hidden Tests by number.
+	ExampleTestFailures []ExampleTestFailure `json:"exampleTestFailures"`
+	HiddenTestsFailed   int                  `json:"hiddenTestsFailed"`
 	// KilledBySignal is non-zero when the process running the submitted source
 	// was killed rather than exiting — which on this host means the memory cap,
 	// since the OOM killer picks the process doing the allocating and that is

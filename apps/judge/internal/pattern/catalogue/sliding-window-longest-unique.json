@@ -5,6 +5,7 @@
   "seniority": "Senior",
   "entryPoint": "longest_unique",
   "scaffold": "def longest_unique(text):",
+  "referenceSolution": "    seen = {}\n    longest = 0\n    left = 0\n    for right, character in enumerate(text):\n        if character in seen and seen[character] >= left:\n            left = seen[character] + 1\n        seen[character] = right\n        longest = max(longest, right - left + 1)\n    return longest",
   "exampleTests": [
     {
       "name": "the window has to slide past a repeat",

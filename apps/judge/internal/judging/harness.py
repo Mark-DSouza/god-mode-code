@@ -251,6 +251,8 @@ if _child.returncode is not None and _child.returncode < 0:
 
 _passed = 0
 _revealed = ""
+_example_failures = []
+_hidden_failed = 0
 
 for _test, _answer in zip(_tests, _answers):
     # literal_eval, not eval: an expected answer is data, and must never be able
@@ -269,13 +271,19 @@ for _test, _answer in zip(_tests, _answers):
 
     if _ok:
         _passed += 1
-    elif _test["revealed"] and not _revealed:
+    elif _test["revealed"]:
         # Only an Example Test's failure is revealed, and only an Example Test's
         # expected answer appears in it. A Hidden Test's failure is reported as
         # a count and nothing else (CONTEXT.md).
-        _revealed = _test["name"] + ": " + _why
+        _example_failures.append({"name": _test["name"], "detail": _why})
+        if not _revealed:
+            _revealed = _test["name"] + ": " + _why
+    else:
+        _hidden_failed += 1
 
 _report["passed"] = _passed
 _report["verdict"] = "passed" if _passed == len(_tests) else "failed"
 _report["detail"] = _revealed
+_report["exampleTestFailures"] = _example_failures
+_report["hiddenTestsFailed"] = _hidden_failed
 _emit()

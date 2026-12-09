@@ -110,7 +110,8 @@ class ProfileRepository {
                         // A Typing Run cannot fail, so it has no Verdict to
                         // report — not an unknown one.
                         null,
-                        completedAt(rs.getObject("completed_at", OffsetDateTime.class))),
+                        completedAt(rs.getObject("completed_at", OffsetDateTime.class)),
+                        null),
                 userId,
                 limit);
     }
@@ -119,10 +120,11 @@ class ProfileRepository {
     List<HistoryEntry> recentSolveRuns(UUID userId, int limit) {
         return jdbc.query(
                 """
-                SELECT id, wpm, verdict, completed_at
-                FROM solve_runs
-                WHERE user_id = ?
-                ORDER BY completed_at DESC
+                SELECT r.id, r.wpm, r.verdict, r.completed_at, p.slug
+                FROM solve_runs r
+                JOIN patterns p ON p.id = r.pattern_id
+                WHERE r.user_id = ?
+                ORDER BY r.completed_at DESC
                 LIMIT ?
                 """,
                 AS_SOLVE_ENTRY,
@@ -138,7 +140,8 @@ class ProfileRepository {
             Discipline.CODE,
             rs.getBigDecimal("wpm"),
             Verdict.valueOf(rs.getString("verdict")),
-            completedAt(rs.getObject("completed_at", OffsetDateTime.class)));
+            completedAt(rs.getObject("completed_at", OffsetDateTime.class)),
+            rs.getString("slug"));
 
     private static Instant completedAt(OffsetDateTime timestamp) {
         return timestamp.toInstant();

@@ -64,10 +64,9 @@ class SolveRunEndpointTest extends JudgedIntegrationTest {
 
     @BeforeEach
     void theCatalogueIsActivated() {
-        // Both shipped Patterns, so a run of this class does not leave one of
+        // Every shipped Pattern, so a run of this class does not leave one of
         // them still awaiting a gate that never comes.
-        StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
-        StubJudge.answers("sliding-window-longest-unique", "passed", TESTS, TESTS);
+        StubJudge.passesTheCatalogue(jdbc);
         http.postForObject("/api/patterns/activations", null, PatternActivation[].class);
     }
 
@@ -214,22 +213,26 @@ class SolveRunEndpointTest extends JudgedIntegrationTest {
     }
 
     @Test
-    @DisplayName("fewer keystrokes than characters written is refused")
-    void fewerKeystrokesThanCharactersIsRefused() {
+    @DisplayName("source that arrived without being typed is rejected as paste, before it is judged")
+    void pastedSourceIsRejected() {
         Browser browser = Browser.arrivingAt(http);
         SolveChallenge challenge = browser.isHanded(HASH_MAP);
         Browser.rewind(jdbc, challenge, Duration.ofMinutes(2));
         StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
 
+        // Six working lines and a handful of keystrokes. Typing produces at
+        // least one keystroke per character that lands, corrections only
+        // adding to it, so a count short of the source is lines that got there
+        // some other way. A four-line answer is trivially pasteable (ADR-0004).
         Instant completedAt = Instant.now();
         ResponseEntity<Rejection> response = browser.submits(
-                new SolveRunSubmission(
-                        challenge.issueId(), SOLUTION, SOLUTION.length() - 1, completedAt.minus(A_MINUTE), completedAt),
+                new SolveRunSubmission(challenge.issueId(), SOLUTION, 4, completedAt.minus(A_MINUTE), completedAt),
                 Rejection.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().reason()).isEqualTo(RejectionReason.IMPLAUSIBLE_KEYSTROKES);
+        assertThat(response.getBody().reason()).isEqualTo(RejectionReason.PASTED);
+        assertThat(StubJudge.lastSource()).as("a container was started for it").isNull();
     }
 
     @Test

@@ -28,9 +28,11 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
 
     /**
      * Long enough to be a real Run and short enough to stay inside the window
-     * the Issue is rewound by.
+     * the Issue is rewound by. Long enough, too, that the longest Passage in the
+     * catalogue typed in it stays under the plausible-speed ceiling: 900
+     * characters in 45 seconds is 240 WPM, and the ceiling is 300.
      */
-    private static final Duration HALF_A_MINUTE = Duration.ofSeconds(30);
+    private static final Duration A_RUN = Duration.ofSeconds(45);
 
     @Autowired
     TestRestTemplate http;
@@ -46,7 +48,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         Browser.rewind(jdbc, challenge, Duration.ofMinutes(1));
 
         ResponseEntity<TypingRun> response =
-                browser.submits(Browser.perfectRun(challenge, HALF_A_MINUTE), TypingRun.class);
+                browser.submits(Browser.perfectRun(challenge, A_RUN), TypingRun.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         TypingRun run = response.getBody();
@@ -75,7 +77,8 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
     void theMetricsAreTheServersArithmetic() {
         Browser browser = Browser.arrivingAt(http);
         Challenge challenge = browser.isHanded(Discipline.PROSE);
-        Browser.rewind(jdbc, challenge, Duration.ofMinutes(1));
+        Browser.rewind(jdbc, challenge, Duration.ofMinutes(2));
+        Duration aMinute = Duration.ofMinutes(1);
 
         int characters = challenge.passage().characterCount();
         // Three mistakes, each noticed and backspaced away, so the final text is
@@ -88,7 +91,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
                 challenge.issueId(),
                 challenge.passage().text(),
                 keystrokes,
-                completedAt.minus(HALF_A_MINUTE),
+                completedAt.minus(aMinute),
                 completedAt);
 
         TypingRun run = browser.submits(submission, TypingRun.class).getBody();
@@ -99,12 +102,12 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         // Derived by the database from the two counts beside it, so it cannot
         // disagree with them.
         assertThat(run.errors()).isEqualTo(3);
-        assertThat(run.elapsedMillis()).isEqualTo((int) HALF_A_MINUTE.toMillis());
+        assertThat(run.elapsedMillis()).isEqualTo((int) aMinute.toMillis());
 
-        // Half a minute, so the words typed are half the words per minute. A
-        // word is five characters, and only correct characters count.
+        // A minute, so the words typed are the words per minute. A word is five
+        // characters, and only correct characters count.
         assertThat(run.wpm())
-                .isEqualByComparingTo(BigDecimal.valueOf(characters / 5.0 * 2).setScale(1, java.math.RoundingMode.HALF_UP));
+                .isEqualByComparingTo(BigDecimal.valueOf(characters / 5.0).setScale(1, java.math.RoundingMode.HALF_UP));
         assertThat(run.accuracy())
                 .isEqualByComparingTo(
                         BigDecimal.valueOf(characters * 100.0 / keystrokes).setScale(1, java.math.RoundingMode.HALF_UP));
@@ -137,7 +140,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
                                 challenge.issueId(),
                                 asJsonString(challenge.passage().text()),
                                 challenge.passage().characterCount(),
-                                completedAt.minus(HALF_A_MINUTE),
+                                completedAt.minus(A_RUN),
                                 completedAt);
 
         TypingRun run = browser.submitsRaw(withForgedMetrics, TypingRun.class).getBody();
@@ -162,7 +165,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
                 // exactly as long as what it transcribed. This one is not.
                 challenge.passage().text().substring(0, 20),
                 20,
-                completedAt.minus(HALF_A_MINUTE),
+                completedAt.minus(A_RUN),
                 completedAt);
 
         assertRefused(browser.submits(truncated, Rejection.class), RejectionReason.PASSAGE_MISMATCH);
@@ -189,7 +192,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
                                 challenge.issueId(),
                                 nothingLikeIt,
                                 nothingLikeIt.length(),
-                                completedAt.minus(HALF_A_MINUTE),
+                                completedAt.minus(A_RUN),
                                 completedAt),
                         TypingRun.class)
                 .getBody();
@@ -270,7 +273,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
                 challenge.issueId(),
                 challenge.passage().text(),
                 challenge.passage().characterCount() - 1,
-                completedAt.minus(HALF_A_MINUTE),
+                completedAt.minus(A_RUN),
                 completedAt);
 
         assertRefused(browser.submits(understated, Rejection.class), RejectionReason.IMPLAUSIBLE_KEYSTROKES);
@@ -283,7 +286,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         Browser browser = Browser.arrivingAt(http);
         Challenge challenge = browser.isHanded(Discipline.QUOTES);
         Browser.rewind(jdbc, challenge, Duration.ofMinutes(1));
-        TypingRunSubmission submission = Browser.perfectRun(challenge, HALF_A_MINUTE);
+        TypingRunSubmission submission = Browser.perfectRun(challenge, A_RUN);
 
         assertThat(browser.submits(submission, TypingRun.class).getStatusCode())
                 .isEqualTo(HttpStatus.CREATED);
@@ -304,7 +307,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         Browser.rewind(jdbc, challenge, Duration.ofHours(1));
 
         assertRefused(
-                browser.submits(Browser.perfectRun(challenge, HALF_A_MINUTE), Rejection.class),
+                browser.submits(Browser.perfectRun(challenge, A_RUN), Rejection.class),
                 RejectionReason.ISSUE_EXPIRED);
         assertThat(countRunsAgainst(challenge)).isZero();
     }
@@ -321,9 +324,45 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         // Holding two Challenges and submitting whichever went better is exactly
         // what one live Issue per User forecloses.
         assertRefused(
-                browser.submits(Browser.perfectRun(abandoned, HALF_A_MINUTE), Rejection.class),
+                browser.submits(Browser.perfectRun(abandoned, A_RUN), Rejection.class),
                 RejectionReason.ISSUE_SUPERSEDED);
         assertThat(countRunsAgainst(abandoned)).isZero();
+    }
+
+    @Test
+    @DisplayName("a Challenge walked away from cannot be answered afterwards")
+    void aChallengeWalkedAwayFromIsRefused() {
+        Browser browser = Browser.arrivingAt(http);
+        Challenge walkedAwayFrom = browser.isHanded(Discipline.QUOTES);
+        Browser.rewind(jdbc, walkedAwayFrom, Duration.ofMinutes(1));
+
+        assertThat(browser.walksAwayFrom(walkedAwayFrom.issueId()).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+
+        // Escape records nothing, and leaves nothing behind to submit later:
+        // a Passage read, abandoned and rehearsed is no longer answerable.
+        assertRefused(
+                browser.submits(Browser.perfectRun(walkedAwayFrom, A_RUN), Rejection.class),
+                RejectionReason.ISSUE_SUPERSEDED);
+        assertThat(countRunsAgainst(walkedAwayFrom)).isZero();
+    }
+
+    @Test
+    @DisplayName("nobody can walk away from somebody else's Challenge on their behalf")
+    void walkingAwayFromAnotherUsersChallengeLeavesItLive() {
+        Browser mine = Browser.arrivingAt(http);
+        Browser theirs = Browser.arrivingAt(http);
+        Challenge theirChallenge = theirs.isHanded(Discipline.QUOTES);
+        Browser.rewind(jdbc, theirChallenge, Duration.ofMinutes(1));
+
+        // The same answer as for one's own: whether that id exists is not
+        // something a guesser is entitled to learn.
+        assertThat(mine.walksAwayFrom(theirChallenge.issueId()).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+
+        assertThat(theirs.submits(Browser.perfectRun(theirChallenge, A_RUN), TypingRun.class)
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
     }
 
     @Test
@@ -337,7 +376,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         // Told only that there is no such Issue. Whether one exists under that
         // id is not something a guesser is entitled to learn.
         assertRefused(
-                mine.submits(Browser.perfectRun(theirChallenge, HALF_A_MINUTE), Rejection.class),
+                mine.submits(Browser.perfectRun(theirChallenge, A_RUN), Rejection.class),
                 RejectionReason.NO_SUCH_ISSUE);
         assertThat(countRunsAgainst(theirChallenge)).isZero();
     }
@@ -353,7 +392,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
                         UUID.randomUUID(),
                         "whatever this is",
                         16,
-                        completedAt.minus(HALF_A_MINUTE),
+                        completedAt.minus(A_RUN),
                         completedAt),
                 Rejection.class);
 
@@ -367,7 +406,7 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
         Challenge challenge = browser.isHanded(Discipline.QUOTES);
 
         ResponseEntity<String> response = http.postForEntity(
-                "/api/typing-runs", Browser.perfectRun(challenge, HALF_A_MINUTE), String.class);
+                "/api/typing-runs", Browser.perfectRun(challenge, A_RUN), String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
@@ -377,19 +416,19 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
     void aRunThatBeatsEveryEarlierOneSaysSo() {
         Browser browser = Browser.arrivingAt(http);
 
-        TypingRun first = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(50));
+        TypingRun first = browser.types(jdbc, Discipline.QUOTES, 36);
         // A first Run is a Personal Best however slow it was — there was nothing
         // to beat, which is why there is no delta to show for it.
         assertThat(first.personalBest()).isTrue();
         assertThat(first.previousBestWpm()).isNull();
 
-        TypingRun faster = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(20));
+        TypingRun faster = browser.types(jdbc, Discipline.QUOTES, 90);
         assertThat(faster.wpm()).isGreaterThan(first.wpm());
         assertThat(faster.personalBest()).isTrue();
         // What the result screen subtracts from to announce the improvement.
         assertThat(faster.previousBestWpm()).isEqualByComparingTo(first.wpm());
 
-        TypingRun offDay = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(50));
+        TypingRun offDay = browser.types(jdbc, Discipline.QUOTES, 36);
         assertThat(offDay.personalBest()).isFalse();
         // A Run that fell short has no business quoting the best it did not
         // reach: there is nothing to announce, so there is nothing here.
@@ -401,8 +440,8 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
     void aPersonalBestIsPerDiscipline() {
         Browser browser = Browser.arrivingAt(http);
 
-        browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(15));
-        TypingRun prose = browser.types(jdbc, Discipline.PROSE, Duration.ofSeconds(55));
+        browser.types(jdbc, Discipline.QUOTES, 120);
+        TypingRun prose = browser.types(jdbc, Discipline.PROSE, 33);
 
         // Slower than the Quotes Run before it, and still a best: a Personal
         // Best is the highest WPM *within* a Discipline (CONTEXT.md), and

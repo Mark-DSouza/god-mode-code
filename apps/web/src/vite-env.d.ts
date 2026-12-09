@@ -16,6 +16,11 @@ interface ImportMetaEnv {
   /** The commit this bundle was built from; the release uploaded maps hang off. */
   readonly VITE_COMMIT_SHA?: string;
   /**
+   * Cloudflare Turnstile's site key, public by design. Absent where no widget
+   * is provisioned, and then no challenge is asked.
+   */
+  readonly VITE_TURNSTILE_SITE_KEY?: string;
+  /**
    * Freezes the digital rain into one reproducible still, for the visual
    * regression suite. Never set for a build anyone visits (ADR-0012).
    */

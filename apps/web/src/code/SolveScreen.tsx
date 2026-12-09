@@ -1,5 +1,6 @@
 import type { SolveChallenge, SolveRun } from "@gmc/api-client";
 import { useEffect, useState } from "react";
+import { abandonChallenge } from "../api/issues.ts";
 import { JudgeUnavailable, useSubmitSolveRun } from "../api/patterns.ts";
 import { RunRefused } from "../api/typing.ts";
 import { Button, Card, CodeEditor, IconButton, Stat } from "../design-system/index.ts";
@@ -71,7 +72,14 @@ export function SolveScreen({
           />
           <Stat value={run.keystrokes} label="Keystrokes" size="sm" align="left" accent="info" />
         </div>
-        <IconButton label="Abandon this Challenge" variant="outline" onClick={onLeave}>
+        <IconButton
+          label="Abandon this Challenge"
+          variant="outline"
+          onClick={() => {
+            abandonChallenge(challenge.issueId);
+            onLeave();
+          }}
+        >
           <span aria-hidden="true">✕</span>
         </IconButton>
       </div>

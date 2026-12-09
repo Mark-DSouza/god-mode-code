@@ -1,5 +1,6 @@
 import type { Challenge, TypingRun } from "@gmc/api-client";
 import { useEffect, useRef, useState } from "react";
+import { abandonChallenge } from "../api/issues.ts";
 import { RunRefused, useSubmitTypingRun } from "../api/typing.ts";
 import {
   Button,
@@ -35,10 +36,13 @@ export function RunScreen({
   challenge,
   onRecorded,
   onLeave,
+  onFreshChallenge,
 }: {
   challenge: Challenge;
   onRecorded: (run: TypingRun) => void;
   onLeave: () => void;
+  /** Asks for another Passage in the same Discipline. */
+  onFreshChallenge: () => void;
 }) {
   const passage = challenge.passage;
   const submit = useSubmitTypingRun();
@@ -55,13 +59,33 @@ export function RunScreen({
   // typing: refusing a submission after four minutes of work is a bug report,
   // not a security control. The window is scaled so that it cannot run out
   // mid-Run, so in practice this fires for a tab left open on the countdown.
+  // The timer alone is not enough — a sleeping laptop fires no timers — so the
+  // first keystroke checks the clock again before it is let through.
   const [expired, setExpired] = useState(false);
+  const hasExpired = () => Date.now() >= Date.parse(challenge.expiresAt);
   useEffect(() => {
     if (run.phase === "complete") return;
     const remaining = Date.parse(challenge.expiresAt) - Date.now();
     const timer = setTimeout(() => setExpired(true), Math.max(0, remaining));
     return () => clearTimeout(timer);
   }, [challenge.expiresAt, run.phase]);
+
+  // Escape, or the abandon button: nothing is recorded, and the Issue is given
+  // up so the Passage just read cannot be answered later. Not once the Run is
+  // complete — by then it is being verified, and leaving is not aborting.
+  const abandon = useRef(() => {});
+  abandon.current = () => {
+    if (run.phase === "complete") return;
+    abandonChallenge(challenge.issueId);
+    onLeave();
+  };
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") abandon.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // On arrival, while the countdown is still running, and again when it ends.
   // The first of those is the one that matters on a phone: a soft keyboard is
@@ -76,8 +100,9 @@ export function RunScreen({
     return (
       <Interruption
         heading="Challenge expired"
-        detail="This Passage was handed out too long ago to still be answerable."
+        detail="This Passage was handed out too long ago to still be answerable. Nothing was lost — you had not started."
         onLeave={onLeave}
+        fresh={onFreshChallenge}
       />
     );
   }
@@ -137,7 +162,11 @@ export function RunScreen({
               accent="white"
             />
           </div>
-          <IconButton label="Abandon this Challenge" variant="outline" onClick={onLeave}>
+          <IconButton
+            label="Abandon this Challenge"
+            variant="outline"
+            onClick={() => abandon.current()}
+          >
             <span aria-hidden="true">✕</span>
           </IconButton>
         </div>
@@ -172,7 +201,13 @@ export function RunScreen({
           ref={input}
           data-testid="typing-input"
           value={run.typed}
-          onChange={(event) => run.type(event.target.value)}
+          onChange={(event) => {
+            if (run.phase === "idle" && hasExpired()) {
+              setExpired(true);
+              return;
+            }
+            run.type(event.target.value);
+          }}
           // Detectable only because this is a real form control. A focusable
           // div has no paste event to prevent.
           onPaste={(event) => event.preventDefault()}
@@ -245,16 +280,24 @@ function Interruption({
   heading,
   detail,
   onLeave,
+  fresh,
 }: {
   heading: string;
   detail: string;
   onLeave: () => void;
+  /** Offered first where the obvious next thing is simply another Passage. */
+  fresh?: () => void;
 }) {
   return (
     <Card scanlines className="flex flex-col items-center gap-4 text-center" role="alert">
       <h2 className="font-display text-lg tracking-wide text-heading uppercase">{heading}</h2>
       <p className="max-w-[48ch] font-body text-sm text-muted">{detail}</p>
-      <Button onClick={onLeave}>Choose a Discipline</Button>
+      <div className="flex flex-wrap justify-center gap-3">
+        {fresh && <Button onClick={fresh}>Get a fresh Challenge</Button>}
+        <Button variant={fresh ? "secondary" : "primary"} onClick={onLeave}>
+          Choose a Discipline
+        </Button>
+      </div>
     </Card>
   );
 }

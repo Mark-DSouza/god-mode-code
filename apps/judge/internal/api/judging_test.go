@@ -34,6 +34,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/Mark-DSouza/god-mode-code/apps/judge/internal/api"
 	"github.com/Mark-DSouza/god-mode-code/apps/judge/internal/judging"
@@ -377,6 +378,51 @@ func TestASecondPatternIsJudgedOnItsOwnTests(t *testing.T) {
 	}
 }
 
+// The activation gate, run in CI rather than only against a deployed judge.
+//
+// The gate in the backend proves a Pattern's tests are correct by having the
+// judge execute its reference solution against them, and only a passing Pattern
+// is ever served. But it runs after deploy, so a curator's broken test would
+// reach production as a Pattern that quietly never activates. This runs the same
+// check through the same seam — the reference solution, assembled with its
+// Scaffold the way the backend assembles a submission, judged by real Python —
+// for every Pattern in the catalogue, so broken content fails the build instead.
+//
+// The backend's PatternCatalogueTest is the other half: it holds every
+// reference solution and Scaffold here equal to the ones the database ships, so
+// what passes here is what the gate will be asked to pass.
+func TestEveryShippedReferenceSolutionPassesItsOwnTests(t *testing.T) {
+	judge := startJudging(t, judgeOptions{})
+
+	catalogue, err := pattern.Embedded()
+	if err != nil {
+		t.Fatalf("loading the Pattern catalogue: %v", err)
+	}
+	for _, id := range catalogue.IDs() {
+		p, _ := catalogue.Lookup(id)
+		t.Run(id, func(t *testing.T) {
+			if len(p.ExampleTests) != 2 {
+				t.Errorf("%d Example Tests, want 2: the player is shown exactly two", len(p.ExampleTests))
+			}
+			total := len(p.ExampleTests) + len(p.HiddenTests)
+			if total < 6 {
+				t.Errorf("%d tests, want at least 6", total)
+			}
+
+			// SubmittedProgram.assemble in the backend: the Scaffold with its
+			// trailing whitespace stripped, a newline, then the written lines
+			// untouched. Anything else would prove a program nobody is sent.
+			source := strings.TrimRightFunc(p.Scaffold, unicode.IsSpace) + "\n" + p.ReferenceSolution
+
+			judged := judge.judge(t, id, source)
+			if judged.Verdict != judging.VerdictPassed || judged.TestsPassed != total || judged.TestsTotal != total {
+				t.Errorf("the reference solution was judged %s, %d of %d tests (want all %d): %s",
+					judged.Verdict, judged.TestsPassed, judged.TestsTotal, total, judged.Detail)
+			}
+		})
+	}
+}
+
 // A realistic mistake: the right technique, but it returns the values it
 // summed instead of their indices. Every test that finds a pair therefore
 // fails, and the one that finds none passes — 1 of 6.
@@ -421,6 +467,45 @@ func TestIncorrectSolutionFailsWithAccurateCounts(t *testing.T) {
 		if strings.Contains(judged.Detail, hidden) {
 			t.Errorf("detail leaked the Hidden Test %q: %s", hidden, judged.Detail)
 		}
+	}
+
+	// The same split, structured: the one Example Test that failed by name with
+	// what came back instead, and the four Hidden Tests as a number.
+	if len(judged.ExampleTestFailures) != 1 ||
+		judged.ExampleTestFailures[0].Name != "the pair is the first two numbers" ||
+		!strings.Contains(judged.ExampleTestFailures[0].Detail, "expected [0, 1], got [7, 2]") {
+		t.Errorf("exampleTestFailures = %+v, want the first Example Test and what it returned", judged.ExampleTestFailures)
+	}
+	if judged.HiddenTestsFailed != 4 {
+		t.Errorf("hiddenTestsFailed = %d, want 4", judged.HiddenTestsFailed)
+	}
+}
+
+// Right about the cases it was shown and wrong about the rest: it assumes the
+// pair is always the first two numbers. Both Example Tests pass; of the Hidden
+// Tests only "the same value twice" happens to.
+const exampleShapedSolution = `def pair_sum(numbers, target):
+    if numbers[0] + numbers[1] == target:
+        return [0, 1]
+    return []
+`
+
+func TestPassingOnlyTheExamplesIsCountedApart(t *testing.T) {
+	judge := startJudging(t, judgeOptions{})
+
+	judged := judge.judge(t, patternID, exampleShapedSolution)
+
+	if judged.Verdict != judging.VerdictFailed {
+		t.Errorf("verdict = %q (detail %q), want %q", judged.Verdict, judged.Detail, judging.VerdictFailed)
+	}
+	// No Example Test failed, so there is nothing to reveal — and the Hidden
+	// Tests that did fail are a count, which is the whole of what the player
+	// is owed about them.
+	if len(judged.ExampleTestFailures) != 0 || judged.Detail != "" {
+		t.Errorf("exampleTestFailures = %+v, detail = %q, want neither", judged.ExampleTestFailures, judged.Detail)
+	}
+	if judged.TestsPassed != 3 || judged.HiddenTestsFailed != 3 {
+		t.Errorf("testsPassed = %d, hiddenTestsFailed = %d, want 3 and 3", judged.TestsPassed, judged.HiddenTestsFailed)
 	}
 }
 

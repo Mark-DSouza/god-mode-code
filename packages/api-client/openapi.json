@@ -25,6 +25,9 @@
     "name" : "Patterns",
     "description" : "The Code Discipline's catalogue"
   }, {
+    "name" : "Issues",
+    "description" : "The server's record of a Challenge handed out"
+  }, {
     "name" : "Profile",
     "description" : "Personal Bests and recent Runs, derived from a User's Runs"
   }, {
@@ -39,11 +42,19 @@
       "post" : {
         "tags" : [ "Users" ],
         "summary" : "Create an Unclaimed User",
-        "description" : "Creates a User with no credentials attached and a generated Handle, and sets the cookie that recognises this browser as them on later visits. Nothing is asked of the visitor.\n\nA browser that already holds a valid cookie is told who it is instead, with 200 — so a retry, a double submit or a second tab cannot strand the Runs the first User already has.\n",
+        "description" : "Creates a User with no credentials attached and a generated Handle, and sets the cookie that recognises this browser as them on later visits. Nothing is asked of the visitor.\n\nA browser that already holds a valid cookie is told who it is instead, with 200 — so a retry, a double submit or a second tab cannot strand the Runs the first User already has.\n\nWhere a challenge widget is configured, creating a User needs the token it issued; a browser that is already someone is never asked for one.\n",
         "operationId" : "create",
         "parameters" : [ {
           "name" : "gmc_recognition",
           "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "X-Turnstile-Token",
+          "in" : "header",
+          "description" : "The token the challenge widget issued, where one is configured",
           "required" : false,
           "schema" : {
             "type" : "string"
@@ -69,6 +80,12 @@
                 }
               }
             }
+          },
+          "403" : {
+            "description" : "The challenge widget did not vouch for this browser"
+          },
+          "429" : {
+            "description" : "Too many Users from this address, too quickly. Retry-After says when to try again"
           }
         }
       }
@@ -148,6 +165,9 @@
           "required" : true
         },
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Run as the server computed it",
             "content" : {
@@ -199,6 +219,9 @@
           "required" : true
         },
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Solve Run as judged and recorded, whatever the Verdict",
             "content" : {
@@ -257,6 +280,9 @@
           }
         } ],
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Challenge, and when it stops being answerable",
             "content" : {
@@ -324,6 +350,9 @@
           "required" : true
         },
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Challenge, and when it stops being answerable",
             "content" : {
@@ -567,6 +596,38 @@
           }
         }
       }
+    },
+    "/api/issues/{issueId}" : {
+      "delete" : {
+        "tags" : [ "Issues" ],
+        "summary" : "Abandon a Challenge without finishing it",
+        "description" : "What aborting a Run does. Nothing is recorded, and the Issue can no longer be answered — so a Passage read, abandoned and rehearsed cannot be submitted later (ADR-0003).\n\nAlways 204 for a recognised User: abandoning somebody else's Issue, or one that is already spent, changes nothing and says nothing about whether it exists.\n",
+        "operationId" : "abandon",
+        "parameters" : [ {
+          "name" : "gmc_recognition",
+          "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "issueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Nothing live is held under that id any more"
+          },
+          "401" : {
+            "description" : "This browser is nobody yet"
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -717,7 +778,7 @@
           "reason" : {
             "type" : "string",
             "description" : "Why a submitted Run was not recorded",
-            "enum" : [ "NO_SUCH_ISSUE", "ISSUE_EXPIRED", "ISSUE_ALREADY_USED", "ISSUE_SUPERSEDED", "PASSAGE_MISMATCH", "IMPOSSIBLE_DURATION", "IMPLAUSIBLE_KEYSTROKES", "IMPLAUSIBLE_SPEED" ]
+            "enum" : [ "NO_SUCH_ISSUE", "ISSUE_EXPIRED", "ISSUE_ALREADY_USED", "ISSUE_SUPERSEDED", "PASSAGE_MISMATCH", "IMPOSSIBLE_DURATION", "IMPLAUSIBLE_KEYSTROKES", "PASTED", "IMPLAUSIBLE_SPEED" ]
           },
           "explanation" : {
             "type" : "string",
@@ -761,6 +822,58 @@
           }
         },
         "required" : [ "completedAt", "issueId", "keystrokes", "source", "startedAt" ]
+      },
+      "ExampleTestFailure" : {
+        "type" : "object",
+        "description" : "An Example Test that was not satisfied, with its input and expected output in full",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "example" : "the pair is the first two numbers"
+          },
+          "call" : {
+            "type" : "string",
+            "example" : "pair_sum([2, 7, 11, 15], 9)"
+          },
+          "expected" : {
+            "type" : "string",
+            "example" : [ 0, 1 ]
+          },
+          "detail" : {
+            "type" : "string",
+            "description" : "What the submitted source did instead",
+            "example" : "expected [0, 1], got [7, 2]"
+          }
+        },
+        "required" : [ "call", "detail", "expected", "name" ]
+      },
+      "SolveFeedback" : {
+        "type" : "object",
+        "description" : "Why a Solve Run did not pass: Example Test failures in full, Hidden Test failures as a count",
+        "properties" : {
+          "exampleTestFailures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExampleTestFailure"
+            }
+          },
+          "hiddenTestsFailed" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 2
+          },
+          "hiddenTestsTotal" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 4
+          },
+          "fault" : {
+            "type" : "string",
+            "description" : "The exception type behind an Error Verdict",
+            "example" : "SyntaxError"
+          }
+        },
+        "required" : [ "exampleTestFailures", "hiddenTestsFailed", "hiddenTestsTotal" ]
       },
       "SolveRun" : {
         "type" : "object",
@@ -822,9 +935,12 @@
             "type" : "number",
             "description" : "The Personal Best this Run beat, when it beat one",
             "example" : 38.4
+          },
+          "feedback" : {
+            "$ref" : "#/components/schemas/SolveFeedback"
           }
         },
-        "required" : [ "completedAt", "elapsedMillis", "id", "keystrokes", "patternId", "patternSlug", "personalBest", "testsPassed", "testsTotal", "verdict", "wpm" ]
+        "required" : [ "completedAt", "elapsedMillis", "feedback", "id", "keystrokes", "patternId", "patternSlug", "personalBest", "testsPassed", "testsTotal", "verdict", "wpm" ]
       },
       "Unjudged" : {
         "type" : "object",
@@ -1031,6 +1147,11 @@
           "completedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "patternSlug" : {
+            "type" : "string",
+            "description" : "The Pattern a Solve Run was against. Absent for a Typing Run.",
+            "example" : "hash-map-seen-lookup"
           }
         },
         "required" : [ "completedAt", "discipline", "runId", "wpm" ]

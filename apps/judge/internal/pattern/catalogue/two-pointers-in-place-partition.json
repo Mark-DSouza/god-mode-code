@@ -1,0 +1,48 @@
+{
+  "id": "two-pointers-in-place-partition",
+  "title": "Three regions, one pass, no extra room",
+  "family": "Two Pointers",
+  "seniority": "Senior",
+  "entryPoint": "sort_three_ways",
+  "scaffold": "def sort_three_ways(colours):",
+  "referenceSolution": "    low, middle, high = 0, 0, len(colours) - 1\n    while middle <= high:\n        if colours[middle] == 0:\n            colours[low], colours[middle] = colours[middle], colours[low]\n            low, middle = low + 1, middle + 1\n        elif colours[middle] == 2:\n            colours[middle], colours[high] = colours[high], colours[middle]\n            high -= 1\n        else:\n            middle += 1\n    return colours",
+  "exampleTests": [
+    {
+      "name": "every value appears twice",
+      "call": "sort_three_ways([2, 0, 2, 1, 1, 0])",
+      "expected": "[0, 0, 1, 1, 2, 2]"
+    },
+    {
+      "name": "nothing to partition",
+      "call": "sort_three_ways([])",
+      "expected": "[]"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "a single element",
+      "call": "sort_three_ways([1])",
+      "expected": "[1]"
+    },
+    {
+      "name": "exactly reversed",
+      "call": "sort_three_ways([2, 1, 0])",
+      "expected": "[0, 1, 2]"
+    },
+    {
+      "name": "only one value present",
+      "call": "sort_three_ways([0, 0, 0])",
+      "expected": "[0, 0, 0]"
+    },
+    {
+      "name": "no lows at all",
+      "call": "sort_three_ways([2, 2, 1, 1])",
+      "expected": "[1, 1, 2, 2]"
+    },
+    {
+      "name": "the boundary between lows and middles in a long input",
+      "call": "sort_three_ways([2, 1, 0] * 3000)[2995:3005]",
+      "expected": "[0, 0, 0, 0, 0, 1, 1, 1, 1, 1]"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package dev.markdsouza.godmodecode.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.markdsouza.godmodecode.Browser;
 import dev.markdsouza.godmodecode.judge.Verdict;
@@ -56,8 +57,7 @@ class ProfileEndpointTest extends JudgedIntegrationTest {
 
     @BeforeEach
     void theCatalogueIsActivated() {
-        StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
-        StubJudge.answers("sliding-window-longest-unique", "passed", TESTS, TESTS);
+        StubJudge.passesTheCatalogue(jdbc);
         http.postForObject("/api/patterns/activations", null, PatternActivation[].class);
     }
 
@@ -66,9 +66,9 @@ class ProfileEndpointTest extends JudgedIntegrationTest {
     void aPersonalBestIsTheHighestWpmWithinEachDiscipline() {
         Browser browser = Browser.arrivingAt(http);
 
-        TypingRun slowQuote = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(45));
-        TypingRun fastQuote = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(20));
-        TypingRun prose = browser.types(jdbc, Discipline.PROSE, Duration.ofSeconds(50));
+        TypingRun slowQuote = browser.types(jdbc, Discipline.QUOTES, 40);
+        TypingRun fastQuote = browser.types(jdbc, Discipline.QUOTES, 90);
+        TypingRun prose = browser.types(jdbc, Discipline.PROSE, 36);
         SolveRun solved = solves(browser, Duration.ofSeconds(40));
 
         Profile profile = profileOf(browser);
@@ -104,8 +104,8 @@ class ProfileEndpointTest extends JudgedIntegrationTest {
     void aSlowerRunDoesNotLowerThePersonalBest() {
         Browser browser = Browser.arrivingAt(http);
 
-        TypingRun best = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(20));
-        TypingRun andThenAnOffDay = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(50));
+        TypingRun best = browser.types(jdbc, Discipline.QUOTES, 90);
+        TypingRun andThenAnOffDay = browser.types(jdbc, Discipline.QUOTES, 36);
 
         assertThat(andThenAnOffDay.personalBest()).isFalse();
         assertThat(profileOf(browser).personalBests()).containsExactly(new PersonalBest(Discipline.QUOTES, best.wpm()));
@@ -136,15 +136,46 @@ class ProfileEndpointTest extends JudgedIntegrationTest {
     }
 
     @Test
+    @DisplayName("failed attempts at a Pattern stay in history, so it shows how many tries it took")
+    void failedAttemptsAtAPatternAreCountable() {
+        Browser browser = Browser.arrivingAt(http);
+        TypingRun quote = browser.types(jdbc, Discipline.QUOTES, 60);
+        // The two that did not work were the quicker two, so a best that let
+        // them count would show it.
+        StubJudge.answers(HASH_MAP, "failed", 4, TESTS);
+        solves(browser, Duration.ofSeconds(15));
+        StubJudge.answers(HASH_MAP, "timeout", 0, TESTS);
+        solves(browser, Duration.ofSeconds(20));
+        StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
+        SolveRun passed = solves(browser, Duration.ofSeconds(40));
+
+        Profile profile = profileOf(browser);
+
+        // Three attempts at one Pattern, each saying which Pattern it was and
+        // how it went. A Typing Run has no Pattern to name.
+        assertThat(profile.history())
+                .extracting(HistoryEntry::patternSlug, HistoryEntry::verdict)
+                .containsExactly(
+                        tuple(HASH_MAP, Verdict.PASSED),
+                        tuple(HASH_MAP, Verdict.TIMEOUT),
+                        tuple(HASH_MAP, Verdict.FAILED),
+                        tuple(null, null));
+        assertThat(profile.history().get(3).runId()).isEqualTo(quote.id());
+        // And the best is the one that worked, not the two that did not.
+        assertThat(profile.personalBests()).containsExactly(
+                new PersonalBest(Discipline.QUOTES, quote.wpm()), new PersonalBest(Discipline.CODE, passed.wpm()));
+    }
+
+    @Test
     @DisplayName("history interleaves Typing Runs and Solve Runs chronologically, newest first")
     void historyInterleavesBothKindsOfRun() {
         Browser browser = Browser.arrivingAt(http);
 
         // Alternating, so an implementation that concatenated the two queries
         // instead of merging them would come out in an order this cannot miss.
-        UUID first = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(30)).id();
+        UUID first = browser.types(jdbc, Discipline.QUOTES, 60).id();
         UUID second = solves(browser, Duration.ofSeconds(30)).id();
-        UUID third = browser.types(jdbc, Discipline.PROSE, Duration.ofSeconds(30)).id();
+        UUID third = browser.types(jdbc, Discipline.PROSE, 60).id();
         UUID fourth = solves(browser, Duration.ofSeconds(25)).id();
 
         Profile profile = profileOf(browser);
@@ -190,7 +221,7 @@ class ProfileEndpointTest extends JudgedIntegrationTest {
     void bestAccuracyComesFromTypingRuns() {
         Browser browser = Browser.arrivingAt(http);
 
-        TypingRun clean = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(30));
+        TypingRun clean = browser.types(jdbc, Discipline.QUOTES, 60);
         solves(browser, Duration.ofSeconds(30));
 
         assertThat(clean.accuracy()).isEqualByComparingTo("100.0");

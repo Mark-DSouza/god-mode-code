@@ -1,0 +1,53 @@
+{
+  "id": "binary-search-on-answer",
+  "title": "Search the answers, not the input",
+  "family": "Binary Search",
+  "seniority": "Principal",
+  "entryPoint": "smallest_heaviest_share",
+  "scaffold": "def smallest_heaviest_share(sizes, parts):",
+  "referenceSolution": "    low, high = max(sizes), sum(sizes)\n    while low < high:\n        limit = (low + high) // 2\n        workers, load = 1, 0\n        for size in sizes:\n            if load + size > limit:\n                workers, load = workers + 1, 0\n            load += size\n        if workers <= parts:\n            high = limit\n        else:\n            low = limit + 1\n    return low",
+  "exampleTests": [
+    {
+      "name": "two workers",
+      "call": "smallest_heaviest_share([4, 1, 3, 9, 2], 2)",
+      "expected": "11"
+    },
+    {
+      "name": "one job each",
+      "call": "smallest_heaviest_share([5, 5, 5], 3)",
+      "expected": "5"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "a single job",
+      "call": "smallest_heaviest_share([10], 1)",
+      "expected": "10"
+    },
+    {
+      "name": "one worker takes everything",
+      "call": "smallest_heaviest_share([1, 2, 3, 4, 5], 1)",
+      "expected": "15"
+    },
+    {
+      "name": "more workers than jobs",
+      "call": "smallest_heaviest_share([2, 3], 5)",
+      "expected": "3"
+    },
+    {
+      "name": "the split falls after the third job",
+      "call": "smallest_heaviest_share([1, 2, 3, 4, 5], 2)",
+      "expected": "9"
+    },
+    {
+      "name": "greedy cutting is not the same as an even split",
+      "call": "smallest_heaviest_share([6, 2, 2, 6, 2], 3)",
+      "expected": "8"
+    },
+    {
+      "name": "many small jobs",
+      "call": "smallest_heaviest_share([1] * 5000, 7)",
+      "expected": "715"
+    }
+  ]
+}

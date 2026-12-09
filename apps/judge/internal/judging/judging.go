@@ -59,6 +59,19 @@ type Judging struct {
 	// Hidden Test's failure never appears here — it is reported only as a count
 	// (CONTEXT.md).
 	Detail string `json:"detail,omitempty"`
+	// ExampleTestFailures names every Example Test that was not satisfied,
+	// with what the source did instead. Example Tests only: they are the cases
+	// the player was already shown.
+	ExampleTestFailures []ExampleTestFailure `json:"exampleTestFailures,omitempty"`
+	// HiddenTestsFailed is how many Hidden Tests were not satisfied. A count,
+	// because a count is all a Hidden Test's failure may ever be.
+	HiddenTestsFailed int `json:"hiddenTestsFailed"`
+}
+
+// ExampleTestFailure is one Example Test the source did not satisfy.
+type ExampleTestFailure struct {
+	Name   string `json:"name"`
+	Detail string `json:"detail"`
 }
 
 // ErrUnknownPattern is returned when the catalogue has no such Pattern.
@@ -317,9 +330,11 @@ func (j *Judge) verdictOf(ctx context.Context, execution sandbox.Execution, nonc
 	}
 
 	judged := Judging{
-		TestsPassed: reported.Passed,
-		TestsTotal:  reported.Total,
-		Detail:      reported.Detail,
+		TestsPassed:         reported.Passed,
+		TestsTotal:          reported.Total,
+		Detail:              reported.Detail,
+		ExampleTestFailures: reported.ExampleTestFailures,
+		HiddenTestsFailed:   reported.HiddenTestsFailed,
 	}
 	switch reported.Verdict {
 	case "passed":

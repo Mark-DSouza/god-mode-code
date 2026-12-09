@@ -1,0 +1,53 @@
+{
+  "id": "graph-bfs-levels",
+  "title": "Explore in rings, nearest first",
+  "family": "Graph",
+  "seniority": "Senior",
+  "entryPoint": "fewest_moves",
+  "scaffold": "from collections import deque\n\n\ndef fewest_moves(grid):",
+  "referenceSolution": "    rows, cols = len(grid), len(grid[0])\n    queue, seen = deque([(0, 0, 0)]), {(0, 0)}\n    while queue:\n        row, col, moves = queue.popleft()\n        if (row, col) == (rows - 1, cols - 1):\n            return moves\n        for r, c in ((row + 1, col), (row - 1, col), (row, col + 1), (row, col - 1)):\n            if 0 <= r < rows and 0 <= c < cols and grid[r][c] == '.' and (r, c) not in seen:\n                seen.add((r, c))\n                queue.append((r, c, moves + 1))\n    return -1",
+  "exampleTests": [
+    {
+      "name": "a route around one wall",
+      "call": "fewest_moves(['..#', '#..', '...'])",
+      "expected": "4"
+    },
+    {
+      "name": "walled off",
+      "call": "fewest_moves(['.#', '#.'])",
+      "expected": "-1"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "the start is the finish",
+      "call": "fewest_moves(['.'])",
+      "expected": "0"
+    },
+    {
+      "name": "a single corridor",
+      "call": "fewest_moves(['....'])",
+      "expected": "3"
+    },
+    {
+      "name": "an open square",
+      "call": "fewest_moves(['..', '..'])",
+      "expected": "2"
+    },
+    {
+      "name": "the only route doubles back",
+      "call": "fewest_moves(['.#...', '.#.#.', '...#.'])",
+      "expected": "10"
+    },
+    {
+      "name": "a wall right across",
+      "call": "fewest_moves(['...', '###', '...'])",
+      "expected": "-1"
+    },
+    {
+      "name": "a large open grid",
+      "call": "fewest_moves(['.' * 60] * 60)",
+      "expected": "118"
+    }
+  ]
+}

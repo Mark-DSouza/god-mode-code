@@ -1,5 +1,6 @@
 import { type User, createApiClient } from "@gmc/api-client";
 import { useQuery } from "@tanstack/react-query";
+import { turnstileToken } from "./turnstile.ts";
 
 const api = createApiClient();
 
@@ -43,7 +44,13 @@ async function recogniseOrCreate(): Promise<User> {
     throw new Error(`Could not read the current User (status ${existing.response.status})`);
   }
 
-  const created = await api.POST("/api/users");
+  // Only a browser that is about to become someone is asked to prove it is a
+  // browser (ADR-0007). A token is good for one verification, so it is fetched
+  // here rather than ahead of time.
+  const token = await turnstileToken();
+  const created = await api.POST("/api/users", {
+    params: { header: token ? { "X-Turnstile-Token": token } : {} },
+  });
   if (!created.data) {
     throw new Error(`Could not create a User (status ${created.response.status})`);
   }

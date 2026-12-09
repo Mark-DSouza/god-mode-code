@@ -36,6 +36,9 @@ COPY mockups-and-design-system/design_system/ mockups-and-design-system/design_s
 ARG VITE_SENTRY_DSN=""
 ARG VITE_SENTRY_ENVIRONMENT="production"
 ARG VITE_COMMIT_SHA=""
+# Cloudflare Turnstile's site key, public like the rest. Unset, no challenge is
+# asked before a User is created — right only where the api has no secret.
+ARG VITE_TURNSTILE_SITE_KEY=""
 ARG SENTRY_ORG=""
 ARG SENTRY_PROJECT=""
 

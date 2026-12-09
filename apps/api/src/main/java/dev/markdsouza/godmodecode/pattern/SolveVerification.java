@@ -62,12 +62,16 @@ sealed interface SolveVerification {
             return new Rejected(RejectionReason.ISSUE_EXPIRED);
         }
 
-        // Nobody produces N characters in fewer than N keystrokes. This is not
-        // the paste defence — pasting reports honest keystrokes and few of them,
-        // which is a comparison for another day — it is the floor that keeps the
-        // stored count from being smaller than the source it supposedly typed.
+        // The paste defence (ADR-0004). The browser counts every character that
+        // lands in the field by typing — a Tab's four spaces and a newline
+        // included, deletions excluded — so an honest count can only meet or
+        // exceed the source it produced: corrections add to it and nothing takes
+        // away. Any shortfall is source that got there some other way, and the
+        // line is drawn at zero divergence because there is no honest path to
+        // even one character of it. A four-line answer is short enough to paste
+        // or memorise outright, and this is the half of that a server can see.
         if (submission.keystrokes() < submission.source().length()) {
-            return new Rejected(RejectionReason.IMPLAUSIBLE_KEYSTROKES);
+            return new Rejected(RejectionReason.PASTED);
         }
 
         long elapsedMillis = Duration.between(submission.startedAt(), submission.completedAt())

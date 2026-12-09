@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * A judge, stubbed at its HTTP boundary rather than mocked in Java.
@@ -67,6 +68,32 @@ public final class StubJudge {
                 {"patternId":"%s","verdict":"%s","testsPassed":%d,"testsTotal":%d,"durationMillis":120}
                 """
                         .formatted(patternId, verdict, passed, total));
+    }
+
+    /**
+     * Programs every Pattern in the database to pass, against as many tests as
+     * it has — so one activation call puts the whole shipped catalogue through
+     * the gate, and nothing is left pending to be re-judged by the next one.
+     *
+     * Call it before inventing a Pattern of a test's own, so the invented one
+     * keeps whatever answer the test gives it.
+     */
+    public static void passesTheCatalogue(JdbcTemplate jdbc) {
+        jdbc.query(
+                "SELECT p.slug, count(t.id) AS tests FROM patterns p "
+                        + "JOIN pattern_tests t ON t.pattern_id = p.id GROUP BY p.slug",
+                row -> {
+                    answers(row.getString("slug"), "passed", row.getInt("tests"), row.getInt("tests"));
+                });
+    }
+
+    /**
+     * Programs the whole judging this Pattern's next submission comes back with,
+     * for a test that needs more than a Verdict and two counts — what the judge
+     * says about a failure, or something it should never have said.
+     */
+    public static void answers(String patternId, String judgingJson) {
+        ANSWERS.put(patternId, judgingJson);
     }
 
     /** Programs everything not named to fail this way. */

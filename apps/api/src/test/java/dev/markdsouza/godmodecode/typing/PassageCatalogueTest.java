@@ -34,8 +34,29 @@ class PassageCatalogueTest extends AbstractIntegrationTest {
         // enough to be annoying. Remembering what a player has already been given
         // is a later ticket; a catalogue with something in it is this one.
         assertThat(counts).containsOnlyKeys("QUOTES", "PROSE");
-        assertThat(counts.get("QUOTES")).isGreaterThanOrEqualTo(10);
-        assertThat(counts.get("PROSE")).isGreaterThanOrEqualTo(10);
+        assertThat(counts.get("QUOTES")).isGreaterThanOrEqualTo(40);
+        assertThat(counts.get("PROSE")).isGreaterThanOrEqualTo(15);
+    }
+
+    @Test
+    @DisplayName("Passage lengths span the expiry floor, so scaling with length is genuinely exercised")
+    void passageLengthsSpanTheExpiryFloor() {
+        // A Challenge's window is the Passage typed at 20 WPM plus two minutes'
+        // grace, never under ten minutes (ADR-0003). That crosses the floor at
+        // 800 characters: below it every Passage gets the same ten minutes, and
+        // a catalogue entirely below it would never exercise the scaling.
+        for (String discipline : List.of("QUOTES", "PROSE")) {
+            Map<String, Object> range = jdbc.queryForMap(
+                    "SELECT min(character_count) AS shortest, max(character_count) AS longest "
+                            + "FROM passages WHERE discipline = ?",
+                    discipline);
+            assertThat((Integer) range.get("shortest")).as("shortest %s", discipline).isLessThan(200);
+            assertThat((Integer) range.get("longest")).as("longest %s", discipline).isGreaterThan(400);
+        }
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM passages WHERE character_count > 800", Integer.class))
+                .as("Passages long enough that their window scales past the ten-minute floor")
+                .isGreaterThanOrEqualTo(3);
     }
 
     @Test

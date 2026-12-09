@@ -87,6 +87,15 @@ public final class StubJudge {
                 });
     }
 
+    /**
+     * Programs the whole judging this Pattern's next submission comes back with,
+     * for a test that needs more than a Verdict and two counts — what the judge
+     * says about a failure, or something it should never have said.
+     */
+    public static void answers(String patternId, String judgingJson) {
+        ANSWERS.put(patternId, judgingJson);
+    }
+
     /** Programs everything not named to fail this way. */
     static void otherwise(Behaviour behaviour) {
         FALLBACK.set(behaviour);

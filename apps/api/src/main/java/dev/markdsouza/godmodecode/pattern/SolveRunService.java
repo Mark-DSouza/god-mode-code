@@ -147,7 +147,8 @@ public class SolveRunService {
                         submission.source(),
                         ready.verified(),
                         personalBest,
-                        personalBest ? previousBest : null));
+                        personalBest ? previousBest : null,
+                        SolveFeedback.of(ready.pattern(), judged)));
             });
         } catch (DuplicateKeyException e) {
             // A replay that raced this one to the judge and got here first. The

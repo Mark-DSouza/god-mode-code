@@ -778,7 +778,7 @@
           "reason" : {
             "type" : "string",
             "description" : "Why a submitted Run was not recorded",
-            "enum" : [ "NO_SUCH_ISSUE", "ISSUE_EXPIRED", "ISSUE_ALREADY_USED", "ISSUE_SUPERSEDED", "PASSAGE_MISMATCH", "IMPOSSIBLE_DURATION", "IMPLAUSIBLE_KEYSTROKES", "IMPLAUSIBLE_SPEED" ]
+            "enum" : [ "NO_SUCH_ISSUE", "ISSUE_EXPIRED", "ISSUE_ALREADY_USED", "ISSUE_SUPERSEDED", "PASSAGE_MISMATCH", "IMPOSSIBLE_DURATION", "IMPLAUSIBLE_KEYSTROKES", "PASTED", "IMPLAUSIBLE_SPEED" ]
           },
           "explanation" : {
             "type" : "string",
@@ -822,6 +822,58 @@
           }
         },
         "required" : [ "completedAt", "issueId", "keystrokes", "source", "startedAt" ]
+      },
+      "ExampleTestFailure" : {
+        "type" : "object",
+        "description" : "An Example Test that was not satisfied, with its input and expected output in full",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "example" : "the pair is the first two numbers"
+          },
+          "call" : {
+            "type" : "string",
+            "example" : "pair_sum([2, 7, 11, 15], 9)"
+          },
+          "expected" : {
+            "type" : "string",
+            "example" : [ 0, 1 ]
+          },
+          "detail" : {
+            "type" : "string",
+            "description" : "What the submitted source did instead",
+            "example" : "expected [0, 1], got [7, 2]"
+          }
+        },
+        "required" : [ "call", "detail", "expected", "name" ]
+      },
+      "SolveFeedback" : {
+        "type" : "object",
+        "description" : "Why a Solve Run did not pass: Example Test failures in full, Hidden Test failures as a count",
+        "properties" : {
+          "exampleTestFailures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExampleTestFailure"
+            }
+          },
+          "hiddenTestsFailed" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 2
+          },
+          "hiddenTestsTotal" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 4
+          },
+          "fault" : {
+            "type" : "string",
+            "description" : "The exception type behind an Error Verdict",
+            "example" : "SyntaxError"
+          }
+        },
+        "required" : [ "exampleTestFailures", "hiddenTestsFailed", "hiddenTestsTotal" ]
       },
       "SolveRun" : {
         "type" : "object",
@@ -883,9 +935,12 @@
             "type" : "number",
             "description" : "The Personal Best this Run beat, when it beat one",
             "example" : 38.4
+          },
+          "feedback" : {
+            "$ref" : "#/components/schemas/SolveFeedback"
           }
         },
-        "required" : [ "completedAt", "elapsedMillis", "id", "keystrokes", "patternId", "patternSlug", "personalBest", "testsPassed", "testsTotal", "verdict", "wpm" ]
+        "required" : [ "completedAt", "elapsedMillis", "feedback", "id", "keystrokes", "patternId", "patternSlug", "personalBest", "testsPassed", "testsTotal", "verdict", "wpm" ]
       },
       "Unjudged" : {
         "type" : "object",
@@ -1092,6 +1147,11 @@
           "completedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "patternSlug" : {
+            "type" : "string",
+            "description" : "The Pattern a Solve Run was against. Absent for a Typing Run.",
+            "example" : "hash-map-seen-lookup"
           }
         },
         "required" : [ "completedAt", "discipline", "runId", "wpm" ]

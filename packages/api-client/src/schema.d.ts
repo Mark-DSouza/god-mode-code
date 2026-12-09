@@ -445,7 +445,7 @@ export interface components {
              * @description Why a submitted Run was not recorded
              * @enum {string}
              */
-            reason: "NO_SUCH_ISSUE" | "ISSUE_EXPIRED" | "ISSUE_ALREADY_USED" | "ISSUE_SUPERSEDED" | "PASSAGE_MISMATCH" | "IMPOSSIBLE_DURATION" | "IMPLAUSIBLE_KEYSTROKES" | "IMPLAUSIBLE_SPEED";
+            reason: "NO_SUCH_ISSUE" | "ISSUE_EXPIRED" | "ISSUE_ALREADY_USED" | "ISSUE_SUPERSEDED" | "PASSAGE_MISMATCH" | "IMPOSSIBLE_DURATION" | "IMPLAUSIBLE_KEYSTROKES" | "PASTED" | "IMPLAUSIBLE_SPEED";
             /**
              * @description Human-readable restatement of the reason
              * @example The typed text does not correspond to the Passage that was issued.
@@ -480,6 +480,44 @@ export interface components {
              * @description The client's clock when the Solve Run was submitted
              */
             completedAt: string;
+        };
+        /** @description An Example Test that was not satisfied, with its input and expected output in full */
+        ExampleTestFailure: {
+            /** @example the pair is the first two numbers */
+            name: string;
+            /** @example pair_sum([2, 7, 11, 15], 9) */
+            call: string;
+            /**
+             * @example [
+             *       0,
+             *       1
+             *     ]
+             */
+            expected: string;
+            /**
+             * @description What the submitted source did instead
+             * @example expected [0, 1], got [7, 2]
+             */
+            detail: string;
+        };
+        /** @description Why a Solve Run did not pass: Example Test failures in full, Hidden Test failures as a count */
+        SolveFeedback: {
+            exampleTestFailures: components["schemas"]["ExampleTestFailure"][];
+            /**
+             * Format: int32
+             * @example 2
+             */
+            hiddenTestsFailed: number;
+            /**
+             * Format: int32
+             * @example 4
+             */
+            hiddenTestsTotal: number;
+            /**
+             * @description The exception type behind an Error Verdict
+             * @example SyntaxError
+             */
+            fault?: string;
         };
         /** @description A completed and judged Run against a Pattern */
         SolveRun: {
@@ -530,6 +568,7 @@ export interface components {
              * @example 38.4
              */
             previousBestWpm?: number;
+            feedback: components["schemas"]["SolveFeedback"];
         };
         /** @description A Solve Run that could not be judged. No Run was recorded and the Challenge is still live */
         Unjudged: {
@@ -675,6 +714,11 @@ export interface components {
             verdict?: "passed" | "failed" | "timeout" | "error";
             /** Format: date-time */
             completedAt: string;
+            /**
+             * @description The Pattern a Solve Run was against. Absent for a Typing Run.
+             * @example hash-map-seen-lookup
+             */
+            patternSlug?: string;
         };
         /** @description A User's highest WPM within one Discipline, derived from their Runs */
         PersonalBest: {

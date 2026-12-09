@@ -46,6 +46,8 @@ export function SolveResultScreen({
         wpm={Number(run.wpm)}
       />
 
+      <Feedback run={run} />
+
       {/* Only a Passed Solve Run ever gets here: a program that does not work is
           not a best at anything, and the server is the one that decides it. */}
       {run.personalBest && (
@@ -81,5 +83,59 @@ export function SolveResultScreen({
           keeping rather than fighting the result for attention (ADR-0011). */}
       <SignInPrompt onSignIn={onSignIn} />
     </section>
+  );
+}
+
+/**
+ * Why it did not pass, under the rule competitive programming converged on.
+ *
+ * An Example Test's failure is quoted in full — the player saw that case before
+ * they started, so nothing leaks. A Hidden Test's failure is a number and
+ * nothing else (CONTEXT.md). The server has already applied that rule; this
+ * only says it in sentences, and says the one thing a count alone does not:
+ * every example passing and hidden tests failing means the approach is right
+ * and the edge cases are not.
+ */
+function Feedback({ run }: { run: SolveRun }) {
+  const { exampleTestFailures, hiddenTestsFailed, hiddenTestsTotal, fault } = run.feedback;
+
+  if (run.verdict === "error" && fault) {
+    return (
+      <p className="font-code text-sm text-warning">Raised {fault} before any test could run.</p>
+    );
+  }
+  if (run.verdict !== "failed") return null;
+
+  const hidden = `${hiddenTestsFailed} of ${hiddenTestsTotal} Hidden Tests`;
+
+  return (
+    <Card role="region" aria-label="What failed" className="flex w-full flex-col gap-3">
+      {exampleTestFailures.length === 0 ? (
+        <p className="font-body text-sm text-body">
+          You passed every Example Test and failed {hidden}. Your approach holds — look at the edge
+          cases.
+        </p>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-3">
+            {exampleTestFailures.map((failure) => (
+              <li key={failure.name} className="flex flex-col gap-1">
+                <span className="font-body text-xs text-muted">{failure.name}</span>
+                <code className="font-code text-sm text-body">
+                  <span>{failure.call}</span> <span className="text-accent">→</span>{" "}
+                  <span>{failure.expected}</span>
+                </code>
+                <code className="font-code text-xs whitespace-pre-wrap text-error">
+                  {failure.detail}
+                </code>
+              </li>
+            ))}
+          </ul>
+          {hiddenTestsFailed > 0 && (
+            <p className="font-body text-sm text-muted">{hidden} failed as well.</p>
+          )}
+        </>
+      )}
+    </Card>
   );
 }

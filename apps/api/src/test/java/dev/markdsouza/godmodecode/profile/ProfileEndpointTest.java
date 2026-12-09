@@ -1,6 +1,7 @@
 package dev.markdsouza.godmodecode.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.markdsouza.godmodecode.Browser;
 import dev.markdsouza.godmodecode.judge.Verdict;
@@ -132,6 +133,37 @@ class ProfileEndpointTest extends JudgedIntegrationTest {
             assertThat(entry.discipline()).isEqualTo(Discipline.CODE);
             assertThat(entry.verdict()).isEqualTo(Verdict.FAILED);
         });
+    }
+
+    @Test
+    @DisplayName("failed attempts at a Pattern stay in history, so it shows how many tries it took")
+    void failedAttemptsAtAPatternAreCountable() {
+        Browser browser = Browser.arrivingAt(http);
+        TypingRun quote = browser.types(jdbc, Discipline.QUOTES, 60);
+        // The two that did not work were the quicker two, so a best that let
+        // them count would show it.
+        StubJudge.answers(HASH_MAP, "failed", 4, TESTS);
+        solves(browser, Duration.ofSeconds(15));
+        StubJudge.answers(HASH_MAP, "timeout", 0, TESTS);
+        solves(browser, Duration.ofSeconds(20));
+        StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
+        SolveRun passed = solves(browser, Duration.ofSeconds(40));
+
+        Profile profile = profileOf(browser);
+
+        // Three attempts at one Pattern, each saying which Pattern it was and
+        // how it went. A Typing Run has no Pattern to name.
+        assertThat(profile.history())
+                .extracting(HistoryEntry::patternSlug, HistoryEntry::verdict)
+                .containsExactly(
+                        tuple(HASH_MAP, Verdict.PASSED),
+                        tuple(HASH_MAP, Verdict.TIMEOUT),
+                        tuple(HASH_MAP, Verdict.FAILED),
+                        tuple(null, null));
+        assertThat(profile.history().get(3).runId()).isEqualTo(quote.id());
+        // And the best is the one that worked, not the two that did not.
+        assertThat(profile.personalBests()).containsExactly(
+                new PersonalBest(Discipline.QUOTES, quote.wpm()), new PersonalBest(Discipline.CODE, passed.wpm()));
     }
 
     @Test

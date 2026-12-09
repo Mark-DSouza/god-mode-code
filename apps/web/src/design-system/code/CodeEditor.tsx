@@ -116,6 +116,9 @@ export function CodeEditor({
           // because this is a real form control: a focusable div has no paste
           // event to prevent.
           onPaste={(event) => event.preventDefault()}
+          // Dropped text is a paste by another route, and it would be counted
+          // as typed: the keystroke count is of what lands in the field.
+          onDrop={(event) => event.preventDefault()}
           aria-label="Write your solution"
           aria-describedby={scaffoldId}
           spellCheck={false}

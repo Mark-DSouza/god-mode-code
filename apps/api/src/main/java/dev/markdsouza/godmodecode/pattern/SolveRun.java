@@ -25,6 +25,8 @@ import java.util.UUID;
  *                         Runs are ranked, so a fast Failed one sets nothing.
  * @param previousBestWpm  what it beat, and null when there was nothing to beat
  *                         or nothing was beaten.
+ * @param feedback         why it did not pass, under the disclosure rule. Empty
+ *                         for a Passed Verdict.
  */
 @Schema(description = "A completed and judged Run against a Pattern")
 public record SolveRun(
@@ -56,4 +58,5 @@ public record SolveRun(
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 boolean personalBest,
         @Schema(description = "The Personal Best this Run beat, when it beat one", example = "38.4")
-                BigDecimal previousBestWpm) {}
+                BigDecimal previousBestWpm,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SolveFeedback feedback) {}

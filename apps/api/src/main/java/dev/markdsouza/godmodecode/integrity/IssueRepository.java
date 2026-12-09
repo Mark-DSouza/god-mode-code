@@ -63,6 +63,24 @@ public class IssueRepository {
     }
 
     /**
+     * Abandons one Challenge, if it is this User's and still live.
+     *
+     * Scoped to the User in the query, like {@link #findLockedFor}: walking away
+     * from somebody else's Issue is a no-op, not an error that confirms the id
+     * exists. Recorded as superseded, the same state asking for another
+     * Challenge leaves behind — both are a Challenge abandoned unplayed.
+     */
+    public void abandon(UUID issueId, UUID userId) {
+        jdbc.update(
+                """
+                UPDATE issues SET superseded_at = now()
+                WHERE id = ? AND user_id = ? AND consumed_at IS NULL AND superseded_at IS NULL
+                """,
+                issueId,
+                userId);
+    }
+
+    /**
      * Reattributes every Issue a Run still points to, for Claiming's merge
      * (ADR-0007).
      *

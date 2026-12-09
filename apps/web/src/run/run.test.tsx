@@ -57,13 +57,21 @@ function backendServing(
   best: { wpm: number; previousWpm: number | null } | null = null,
 ) {
   const submissions: TypingRunSubmission[] = [];
+  const abandoned: string[] = [];
+  let challengesIssued = 0;
 
   server.use(
+    http.delete("/api/issues/:issueId", ({ params }) => {
+      abandoned.push(String(params.issueId));
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.post("/api/challenges", async ({ request }) => {
+      challengesIssued++;
       const { discipline } = (await request.json()) as { discipline: "QUOTES" | "PROSE" };
       return HttpResponse.json<Challenge>(
         {
-          issueId: ISSUE_ID,
+          // A new Issue each time, as the server mints one; the first is ISSUE_ID.
+          issueId: `00000000-0000-4000-8000-0000000000a${challengesIssued}`,
           passage: {
             id: PASSAGE_ID,
             discipline,
@@ -103,7 +111,13 @@ function backendServing(
     }),
   );
 
-  return { submissions };
+  return {
+    submissions,
+    abandoned,
+    get challengesIssued() {
+      return challengesIssued;
+    },
+  };
 }
 
 /** Picks a Discipline and starts, leaving the screen mid-countdown. */
@@ -463,5 +477,60 @@ describe("a Typing Run", () => {
     await screen.findByTestId("countdown");
     await countdownEnds();
     expect(screen.getByTestId("typing-input")).toHaveValue("");
+  });
+});
+
+describe("a Challenge walked away from, or left too long", () => {
+  it("abandons the Run on Escape: nothing is recorded, and the Challenge is given up", async () => {
+    const backend = backendServing();
+    const user = typist();
+
+    await startARun(user);
+    await countdownEnds();
+    await user.keyboard("gre");
+    await user.keyboard("{Escape}");
+
+    // Back where a Run starts from, with nothing submitted — and the Issue
+    // voided, so the Passage just read cannot be rehearsed and answered later.
+    expect(await screen.findByRole("button", { name: /start run/i })).toBeInTheDocument();
+    await waitFor(() => expect(backend.abandoned).toEqual([ISSUE_ID]));
+    expect(backend.submissions).toHaveLength(0);
+  });
+
+  it("catches a Challenge that expired while the screen waited, before the first keystroke lands", async () => {
+    const backend = backendServing();
+    const user = typist();
+
+    await startARun(user);
+    await countdownEnds();
+
+    // A laptop lid closed for a quarter of an hour: the clock moves on, and
+    // no timer fires while it is shut.
+    vi.setSystemTime(Date.now() + 15 * 60_000);
+    await user.keyboard("g");
+
+    // Work that would be thrown away is never allowed to start.
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/expired/i);
+    expect(screen.queryByTestId("typing-field")).not.toBeInTheDocument();
+    expect(backend.submissions).toHaveLength(0);
+  });
+
+  it("offers a fresh Challenge in place of one that expired, rather than a dead end", async () => {
+    const backend = backendServing();
+    const user = typist();
+
+    await startARun(user);
+    await countdownEnds();
+    await act(async () => {
+      vi.advanceTimersByTime(600_000);
+    });
+
+    const alert = await screen.findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: /fresh challenge/i }));
+
+    await screen.findByTestId("countdown");
+    expect(backend.challengesIssued).toBe(2);
+    expect(backend.submissions).toHaveLength(0);
   });
 });

@@ -46,6 +46,9 @@ services:
       # collector will be able to parse what it is sent.
       GMC_LOG_FORMAT: ecs
       GMC_ENVIRONMENT: e2e
+      # Every journey arrives as a fresh User from the same address, which is
+      # exactly what the production limit exists to stop.
+      GMC_RATE_LIMIT_USERS_PER_ADDRESS: "100000"
     depends_on:
       db:
         condition: service_healthy

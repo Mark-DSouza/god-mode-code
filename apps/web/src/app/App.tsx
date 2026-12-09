@@ -126,6 +126,7 @@ export function App() {
               challenge={screen.challenge}
               onRecorded={(run) => setScreen({ name: "result", run })}
               onLeave={() => setScreen({ name: "choosing" })}
+              onFreshChallenge={() => start(screen.challenge.passage.discipline)}
             />
           )}
 

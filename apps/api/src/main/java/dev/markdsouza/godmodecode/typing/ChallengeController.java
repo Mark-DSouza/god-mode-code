@@ -57,6 +57,10 @@ public class ChallengeController {
                     """)
     @ApiResponses({
         @ApiResponse(
+                responseCode = "429",
+                description = "Too many of these, too quickly. Retry-After says when to try again",
+                content = @Content),
+        @ApiResponse(
                 responseCode = "201",
                 description = "The Challenge, and when it stops being answerable",
                 content = @Content(

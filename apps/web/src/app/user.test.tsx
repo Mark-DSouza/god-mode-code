@@ -1,7 +1,7 @@
 import type { User } from "@gmc/api-client";
 import { screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/msw-server.ts";
 import { renderApp } from "../test/render.tsx";
 import { App } from "./App.tsx";
@@ -147,5 +147,47 @@ describe("becoming someone", () => {
     renderApp(<App />);
 
     expect(await screen.findByText("PERCOLATING_FERRET")).toBeInTheDocument();
+  });
+
+  describe("where a challenge widget guards identity creation", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      delete (window as { turnstile?: unknown }).turnstile;
+    });
+
+    it("carries the widget's token to the request that creates the User", async () => {
+      vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "the-site-key");
+      // Cloudflare's widget, already loaded, vouching for this browser at once
+      // — which is what it does for nearly everybody, invisibly.
+      const rendered: unknown[] = [];
+      (window as { turnstile?: unknown }).turnstile = {
+        render: (
+          _container: HTMLElement,
+          options: { sitekey: string; callback: (token: string) => void },
+        ) => {
+          rendered.push(options.sitekey);
+          options.callback("a-token-cloudflare-vouches-for");
+          return "widget-1";
+        },
+        remove: () => {},
+      };
+      const tokens: (string | null)[] = [];
+      server.use(
+        http.get("/api/users/me", () => new HttpResponse(null, { status: 404 })),
+        http.post("/api/users", ({ request }) => {
+          tokens.push(request.headers.get("X-Turnstile-Token"));
+          return HttpResponse.json<User>(
+            { id: "00000000-0000-4000-8000-000000000009", handle: "GUARDED_GECKO", claimed: false },
+            { status: 201 },
+          );
+        }),
+      );
+
+      renderApp(<App />);
+
+      expect(await screen.findByText("GUARDED_GECKO")).toBeInTheDocument();
+      expect(rendered).toEqual(["the-site-key"]);
+      expect(tokens).toEqual(["a-token-cloudflare-vouches-for"]);
+    });
   });
 });

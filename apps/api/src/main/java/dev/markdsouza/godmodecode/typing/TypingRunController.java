@@ -52,6 +52,10 @@ public class TypingRunController {
                     """)
     @ApiResponses({
         @ApiResponse(
+                responseCode = "429",
+                description = "Too many of these, too quickly. Retry-After says when to try again",
+                content = @Content),
+        @ApiResponse(
                 responseCode = "201",
                 description = "The Run as the server computed it",
                 content = @Content(

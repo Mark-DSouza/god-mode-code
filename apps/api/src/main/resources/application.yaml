@@ -117,6 +117,38 @@ gmc:
     # as good news.
     stale-after: 60s
 
+  turnstile:
+    # Cloudflare Turnstile's secret, which guards Unclaimed User creation.
+    # Blank until a widget is provisioned, which Turnstile treats as "no
+    # widget here" and lets everybody through — the same stance as the
+    # Cognito issuer above.
+    secret-key: ${GMC_TURNSTILE_SECRET_KEY:}
+
+  # Enforced in the application, not at the edge, whose free tier allows one
+  # rule (RateLimits). Proposed rather than tuned: each sits well clear of what
+  # an honest player does and well short of what a script wants.
+  rate-limits:
+    # The binding limit (ADR-0007). A browser creates one User, ever; ten an
+    # hour leaves room for a household or an office behind one address.
+    unclaimed-users:
+      per-address: ${GMC_RATE_LIMIT_USERS_PER_ADDRESS:10}
+      window: 1h
+    # Skipping a Passage is asking for another, so this is generous.
+    challenges:
+      per-user: 30
+      per-address: 120
+      window: 1m
+    # The shortest Passage takes an honest typist ten seconds or more.
+    typing-runs:
+      per-user: 10
+      per-address: 60
+      window: 1m
+    # Tightest: every one is a container started on the judge.
+    solve-runs:
+      per-user: 3
+      per-address: 10
+      window: 1m
+
   # Every cookie this backend sets — the Recognition Key and the CSRF token —
   # is Secure by default: the site is only ever reached over HTTPS through
   # Cloudflare (ADR-0002), and neither should travel in clear. Browsers treat

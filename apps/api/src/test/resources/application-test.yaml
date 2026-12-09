@@ -7,6 +7,21 @@ spring:
 gmc:
   version: test
 
+  # The whole suite arrives from one address and plays far faster than a
+  # person. RateLimitEndpointTest sets its own small allowances.
+  rate-limits:
+    unclaimed-users:
+      per-address: 1000000
+    challenges:
+      per-user: 1000000
+      per-address: 1000000
+    typing-runs:
+      per-user: 1000000
+      per-address: 1000000
+    solve-runs:
+      per-user: 1000000
+      per-address: 1000000
+
   judge:
     # No judge runs during the suite, and that is the point: these tests are
     # where "the judge being down degrades the Code Discipline and nothing else"

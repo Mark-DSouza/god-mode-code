@@ -8,7 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * One vocabulary for both kinds of Run. The reasons about the Issue are the
  * integrity model itself and apply to anything verified against one; the two
  * below them are about a Passage in particular, and a Solve Run simply never
- * produces them.
+ * produces them. {@link #PASTED} is the reverse: only a Solve Run is judged by
+ * comparing its keystrokes against its source.
  *
  * Machine-readable and part of the contract, because the client's response
  * differs by reason: an expired Challenge means "here is a new one", a replay
@@ -45,6 +46,12 @@ public enum RejectionReason {
 
     /** Fewer keystrokes were reported than characters were typed. */
     IMPLAUSIBLE_KEYSTROKES("Fewer keystrokes were reported than characters were typed."),
+
+    /**
+     * A Solve Run's source arrived with fewer keystrokes than it has
+     * characters: it was put there, not typed (ADR-0004).
+     */
+    PASTED("Those lines arrived without being typed. A pasted solution is not a Solve Run."),
 
     /** The resulting WPM is beyond what a human hand produces. */
     IMPLAUSIBLE_SPEED("That speed is beyond what a human hand produces.");

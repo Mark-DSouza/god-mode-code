@@ -41,7 +41,8 @@ class SolveRunRepository {
             String source,
             SolveVerification.Verified verified,
             boolean personalBest,
-            BigDecimal previousBestWpm) {
+            BigDecimal previousBestWpm,
+            SolveFeedback feedback) {
         return jdbc.queryForObject(
                 """
                 INSERT INTO solve_runs (
@@ -53,7 +54,7 @@ class SolveRunRepository {
                 RETURNING id, pattern_id, verdict, tests_passed, tests_total,
                           keystrokes, elapsed_millis, wpm, completed_at
                 """,
-                asRun(pattern.slug(), personalBest, previousBestWpm),
+                asRun(pattern.slug(), personalBest, previousBestWpm, feedback),
                 userId,
                 pattern.id(),
                 issueId,
@@ -102,9 +103,11 @@ class SolveRunRepository {
      * this row would be a column that could disagree with the one that decides
      * it. The two Personal Best fields are carried in for a different reason:
      * they are facts about every other Solve Run this User has, and there are
-     * deliberately no columns here to read them from.
+     * deliberately no columns here to read them from. The feedback is a reading
+     * of the judging, returned once and never stored.
      */
-    private static RowMapper<SolveRun> asRun(String slug, boolean personalBest, BigDecimal previousBestWpm) {
+    private static RowMapper<SolveRun> asRun(
+            String slug, boolean personalBest, BigDecimal previousBestWpm, SolveFeedback feedback) {
         return (rs, rowNum) -> new SolveRun(
                 rs.getObject("id", UUID.class),
                 rs.getObject("pattern_id", UUID.class),
@@ -117,6 +120,7 @@ class SolveRunRepository {
                 rs.getBigDecimal("wpm"),
                 rs.getObject("completed_at", OffsetDateTime.class).toInstant(),
                 personalBest,
-                previousBestWpm);
+                previousBestWpm,
+                feedback);
     }
 }

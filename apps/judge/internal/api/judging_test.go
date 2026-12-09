@@ -422,6 +422,45 @@ func TestIncorrectSolutionFailsWithAccurateCounts(t *testing.T) {
 			t.Errorf("detail leaked the Hidden Test %q: %s", hidden, judged.Detail)
 		}
 	}
+
+	// The same split, structured: the one Example Test that failed by name with
+	// what came back instead, and the four Hidden Tests as a number.
+	if len(judged.ExampleTestFailures) != 1 ||
+		judged.ExampleTestFailures[0].Name != "the pair is the first two numbers" ||
+		!strings.Contains(judged.ExampleTestFailures[0].Detail, "expected [0, 1], got [7, 2]") {
+		t.Errorf("exampleTestFailures = %+v, want the first Example Test and what it returned", judged.ExampleTestFailures)
+	}
+	if judged.HiddenTestsFailed != 4 {
+		t.Errorf("hiddenTestsFailed = %d, want 4", judged.HiddenTestsFailed)
+	}
+}
+
+// Right about the cases it was shown and wrong about the rest: it assumes the
+// pair is always the first two numbers. Both Example Tests pass; of the Hidden
+// Tests only "the same value twice" happens to.
+const exampleShapedSolution = `def pair_sum(numbers, target):
+    if numbers[0] + numbers[1] == target:
+        return [0, 1]
+    return []
+`
+
+func TestPassingOnlyTheExamplesIsCountedApart(t *testing.T) {
+	judge := startJudging(t, judgeOptions{})
+
+	judged := judge.judge(t, patternID, exampleShapedSolution)
+
+	if judged.Verdict != judging.VerdictFailed {
+		t.Errorf("verdict = %q (detail %q), want %q", judged.Verdict, judged.Detail, judging.VerdictFailed)
+	}
+	// No Example Test failed, so there is nothing to reveal — and the Hidden
+	// Tests that did fail are a count, which is the whole of what the player
+	// is owed about them.
+	if len(judged.ExampleTestFailures) != 0 || judged.Detail != "" {
+		t.Errorf("exampleTestFailures = %+v, detail = %q, want neither", judged.ExampleTestFailures, judged.Detail)
+	}
+	if judged.TestsPassed != 3 || judged.HiddenTestsFailed != 3 {
+		t.Errorf("testsPassed = %d, hiddenTestsFailed = %d, want 3 and 3", judged.TestsPassed, judged.HiddenTestsFailed)
+	}
 }
 
 func TestSourceThatDoesNotCompileIsAnError(t *testing.T) {

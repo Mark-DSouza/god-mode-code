@@ -1,5 +1,5 @@
 import type { Pattern, SolveChallenge, SolveRun, SolveRunSubmission } from "@gmc/api-client";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
@@ -57,7 +57,15 @@ const SLIDING_WINDOW: Pattern = {
  * the real one does — a stub that ignored the query would let the browse screen
  * send anything at all and still pass.
  */
-function backendServing(verdict: SolveRun["verdict"] = "passed", testsPassed = 6) {
+function backendServing(
+  verdict: SolveRun["verdict"] = "passed",
+  testsPassed = 6,
+  feedback: SolveRun["feedback"] = {
+    exampleTestFailures: [],
+    hiddenTestsFailed: 0,
+    hiddenTestsTotal: 4,
+  },
+) {
   const submissions: SolveRunSubmission[] = [];
 
   server.use(
@@ -101,6 +109,7 @@ function backendServing(verdict: SolveRun["verdict"] = "passed", testsPassed = 6
           // which is the same component and the same claim. Here it stays off so
           // these tests are about the Verdict.
           personalBest: false,
+          feedback,
         },
         { status: 201 },
       );
@@ -258,6 +267,18 @@ describe("solving a Pattern", () => {
     expect(submitted?.keystrokes).toBe(18);
   });
 
+  it("refuses lines that arrive without being typed, by paste or by drop", async () => {
+    backendServing();
+    const user = userEvent.setup();
+
+    await startSolving(user);
+
+    // A four-line answer is trivially pasteable (ADR-0004). Either way in is
+    // refused at the surface, so the keystroke count stays a count of typing.
+    expect(fireEvent.paste(editor())).toBe(false);
+    expect(fireEvent.drop(editor())).toBe(false);
+  });
+
   it("indents on Tab, because Python is not writable without it", async () => {
     backendServing();
     const user = userEvent.setup();
@@ -314,6 +335,92 @@ describe("the Solve Run result", () => {
     expect(
       within(result).getByRole("button", { name: /try this pattern again/i }),
     ).toBeInTheDocument();
+  });
+
+  it("reveals a failed Example Test in full and counts Hidden Test failures without naming one", async () => {
+    backendServing("failed", 1, {
+      exampleTestFailures: [
+        {
+          name: "the pair is the first two numbers",
+          call: "pair_sum([2, 7, 11, 15], 9)",
+          expected: "[0, 1]",
+          detail: "expected [0, 1], got [7, 2]",
+        },
+      ],
+      hiddenTestsFailed: 4,
+      hiddenTestsTotal: 4,
+    });
+    const user = userEvent.setup();
+
+    await startSolving(user);
+    await user.click(editor());
+    await user.keyboard("    return None");
+    await user.click(screen.getByRole("button", { name: /^submit$/i }));
+
+    const result = await screen.findByRole("region", { name: /solve run result/i });
+
+    // The case the player was shown before they started, quoted back whole:
+    // the call, the answer it needed, and what came back instead.
+    const failed = within(result).getByRole("region", { name: /what failed/i });
+    expect(within(failed).getByText(/the pair is the first two numbers/i)).toBeInTheDocument();
+    expect(within(failed).getByText("pair_sum([2, 7, 11, 15], 9)")).toBeInTheDocument();
+    expect(within(failed).getByText("[0, 1]")).toBeInTheDocument();
+    expect(within(failed).getByText(/got \[7, 2\]/)).toBeInTheDocument();
+    // The Hidden Tests are a number and nothing else.
+    expect(within(failed).getByText(/4 of 4 hidden tests failed/i)).toBeInTheDocument();
+    expect(within(failed).queryByText(/edge cases/i)).not.toBeInTheDocument();
+
+    // And the way back in is one action.
+    await user.click(within(result).getByRole("button", { name: /try this pattern again/i }));
+    expect(await screen.findByRole("textbox", { name: /write your solution/i })).toHaveValue("");
+  });
+
+  it("says so when every Example Test passed and only Hidden Tests failed", async () => {
+    backendServing("failed", 4, {
+      exampleTestFailures: [],
+      hiddenTestsFailed: 2,
+      hiddenTestsTotal: 4,
+    });
+    const user = userEvent.setup();
+
+    await startSolving(user);
+    await user.click(editor());
+    await user.keyboard("    return None");
+    await user.click(screen.getByRole("button", { name: /^submit$/i }));
+
+    const result = await screen.findByRole("region", { name: /solve run result/i });
+    const failed = within(result).getByRole("region", { name: /what failed/i });
+
+    // The approach is right and the edge cases are not — which is exactly
+    // what a player in this position needs to hear, and no more.
+    expect(
+      within(failed).getByText(/passed every example test and failed 2 of 4 hidden tests/i),
+    ).toBeInTheDocument();
+    expect(within(failed).getByText(/edge cases/i)).toBeInTheDocument();
+    expect(
+      within(failed).queryByText(HASH_MAP.exampleTests[0]?.call ?? ""),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names the exception behind an Error, and counts nothing as failed", async () => {
+    backendServing("error", 0, {
+      exampleTestFailures: [],
+      hiddenTestsFailed: 0,
+      hiddenTestsTotal: 4,
+      fault: "NameError",
+    });
+    const user = userEvent.setup();
+
+    await startSolving(user);
+    await user.click(editor());
+    await user.keyboard("    return None");
+    await user.click(screen.getByRole("button", { name: /^submit$/i }));
+
+    const result = await screen.findByRole("region", { name: /solve run result/i });
+
+    expect(within(result).getByRole("heading", { name: /error/i })).toBeInTheDocument();
+    expect(within(result).getByText(/raised NameError/i)).toBeInTheDocument();
+    expect(within(result).queryByText(/hidden tests failed/i)).not.toBeInTheDocument();
   });
 
   it("keeps the Challenge when the judge cannot be reached", async () => {

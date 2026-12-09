@@ -1,0 +1,43 @@
+{
+  "id": "dp-prefix-sums",
+  "title": "Pay for the totals once, answer every range",
+  "family": "Dynamic Programming",
+  "seniority": "Junior",
+  "entryPoint": "range_totals",
+  "scaffold": "def range_totals(numbers, queries):",
+  "referenceSolution": "    running = [0]\n    for number in numbers:\n        running.append(running[-1] + number)\n    return [running[end + 1] - running[start] for start, end in queries]",
+  "exampleTests": [
+    {
+      "name": "three overlapping stretches",
+      "call": "range_totals([3, 1, 4, 1, 5, 9], [[0, 2], [2, 5], [4, 4]])",
+      "expected": "[8, 19, 5]"
+    },
+    {
+      "name": "one number, one query",
+      "call": "range_totals([7], [[0, 0]])",
+      "expected": "[7]"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "no queries",
+      "call": "range_totals([1, 2, 3], [])",
+      "expected": "[]"
+    },
+    {
+      "name": "negative numbers",
+      "call": "range_totals([-2, 5, -1], [[0, 1], [1, 2], [0, 2]])",
+      "expected": "[3, 4, 2]"
+    },
+    {
+      "name": "everything is zero",
+      "call": "range_totals([0, 0, 0], [[0, 2]])",
+      "expected": "[0]"
+    },
+    {
+      "name": "totals larger than any single number",
+      "call": "range_totals(list(range(100000)), [[0, 99999], [50000, 50000], [1, 3]])",
+      "expected": "[4999950000, 50000, 6]"
+    }
+  ]
+}

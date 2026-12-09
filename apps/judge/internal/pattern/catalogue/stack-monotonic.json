@@ -1,0 +1,53 @@
+{
+  "id": "stack-monotonic",
+  "title": "Keep only the ones still waiting",
+  "family": "Stack",
+  "seniority": "Principal",
+  "entryPoint": "waits_for_higher",
+  "scaffold": "def waits_for_higher(readings):",
+  "referenceSolution": "    waits = [0] * len(readings)\n    waiting = []\n    for today, reading in enumerate(readings):\n        while waiting and readings[waiting[-1]] < reading:\n            earlier = waiting.pop()\n            waits[earlier] = today - earlier\n        waiting.append(today)\n    return waits",
+  "exampleTests": [
+    {
+      "name": "a mixture of waits",
+      "call": "waits_for_higher([3, 1, 4, 1, 5])",
+      "expected": "[2, 1, 2, 1, 0]"
+    },
+    {
+      "name": "nothing higher ever comes",
+      "call": "waits_for_higher([5, 4, 3])",
+      "expected": "[0, 0, 0]"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "no readings",
+      "call": "waits_for_higher([])",
+      "expected": "[]"
+    },
+    {
+      "name": "a single reading",
+      "call": "waits_for_higher([7])",
+      "expected": "[0]"
+    },
+    {
+      "name": "every reading is beaten by the next",
+      "call": "waits_for_higher([1, 2, 3])",
+      "expected": "[1, 1, 0]"
+    },
+    {
+      "name": "equal is not higher",
+      "call": "waits_for_higher([2, 2, 3])",
+      "expected": "[2, 1, 0]"
+    },
+    {
+      "name": "one arrival settles several",
+      "call": "waits_for_higher([6, 1, 2, 3, 7])",
+      "expected": "[4, 1, 1, 1, 0]"
+    },
+    {
+      "name": "a long descent settled at the very end",
+      "call": "waits_for_higher(list(range(5000, 0, -1)) + [9999])[:3]",
+      "expected": "[5000, 4999, 4998]"
+    }
+  ]
+}

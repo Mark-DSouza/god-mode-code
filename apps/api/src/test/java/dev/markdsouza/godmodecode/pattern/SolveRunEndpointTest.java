@@ -64,10 +64,9 @@ class SolveRunEndpointTest extends JudgedIntegrationTest {
 
     @BeforeEach
     void theCatalogueIsActivated() {
-        // Both shipped Patterns, so a run of this class does not leave one of
+        // Every shipped Pattern, so a run of this class does not leave one of
         // them still awaiting a gate that never comes.
-        StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
-        StubJudge.answers("sliding-window-longest-unique", "passed", TESTS, TESTS);
+        StubJudge.passesTheCatalogue(jdbc);
         http.postForObject("/api/patterns/activations", null, PatternActivation[].class);
     }
 

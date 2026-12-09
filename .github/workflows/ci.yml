@@ -69,6 +69,10 @@ jobs:
             api:
               - *shared
               - 'apps/api/**'
+              # PatternCatalogueTest holds the judge's half of each Pattern
+              # equal to the database's. An edit to that half alone must still
+              # run the test that compares them.
+              - 'apps/judge/internal/pattern/catalogue/**'
             judge:
               - *shared
               - 'apps/judge/**'

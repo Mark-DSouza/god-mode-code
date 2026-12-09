@@ -1,0 +1,53 @@
+{
+  "id": "graph-union-find",
+  "title": "Every group has one representative",
+  "family": "Graph",
+  "seniority": "Principal",
+  "entryPoint": "first_redundant_link",
+  "scaffold": "def first_redundant_link(count, links):",
+  "referenceSolution": "    parent = list(range(count))\n\n    def root(node):\n        while parent[node] != node:\n            parent[node] = parent[parent[node]]\n            node = parent[node]\n        return node\n\n    for a, b in links:\n        if root(a) == root(b):\n            return [a, b]\n        parent[root(a)] = root(b)\n    return []",
+  "exampleTests": [
+    {
+      "name": "the link that closes a triangle",
+      "call": "first_redundant_link(4, [[0, 1], [1, 2], [2, 0], [2, 3]])",
+      "expected": "[2, 0]"
+    },
+    {
+      "name": "every link joins something new",
+      "call": "first_redundant_link(3, [[0, 1], [1, 2]])",
+      "expected": "[]"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "no links at all",
+      "call": "first_redundant_link(1, [])",
+      "expected": "[]"
+    },
+    {
+      "name": "the same link twice",
+      "call": "first_redundant_link(2, [[0, 1], [1, 0]])",
+      "expected": "[1, 0]"
+    },
+    {
+      "name": "groups formed separately, then joined",
+      "call": "first_redundant_link(5, [[0, 1], [2, 3], [1, 2], [3, 4], [4, 0]])",
+      "expected": "[4, 0]"
+    },
+    {
+      "name": "a node linked to itself",
+      "call": "first_redundant_link(3, [[1, 1]])",
+      "expected": "[1, 1]"
+    },
+    {
+      "name": "connected through a link given later than both ends",
+      "call": "first_redundant_link(6, [[0, 1], [2, 3], [4, 5], [1, 3], [0, 2]])",
+      "expected": "[0, 2]"
+    },
+    {
+      "name": "a long chain closed into a ring",
+      "call": "first_redundant_link(2000, [[i, i + 1] for i in range(1999)] + [[1999, 0]])",
+      "expected": "[1999, 0]"
+    }
+  ]
+}

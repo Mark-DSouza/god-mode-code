@@ -1,0 +1,48 @@
+{
+  "id": "graph-choose-unchoose",
+  "title": "Choose, explore, unchoose",
+  "family": "Graph",
+  "seniority": "Principal",
+  "entryPoint": "quiet_queens",
+  "scaffold": "def quiet_queens(n):",
+  "referenceSolution": "    taken = set()\n\n    def place(row):\n        if row == n:\n            return 1\n        count = 0\n        for col in range(n):\n            claims = {('col', col), ('down', row - col), ('up', row + col)}\n            if not claims & taken:\n                taken.update(claims)\n                count += place(row + 1)\n                taken.difference_update(claims)\n        return count\n\n    return place(0)",
+  "exampleTests": [
+    {
+      "name": "a four-by-four board",
+      "call": "quiet_queens(4)",
+      "expected": "2"
+    },
+    {
+      "name": "a single square",
+      "call": "quiet_queens(1)",
+      "expected": "1"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "two by two is impossible",
+      "call": "quiet_queens(2)",
+      "expected": "0"
+    },
+    {
+      "name": "three by three is impossible",
+      "call": "quiet_queens(3)",
+      "expected": "0"
+    },
+    {
+      "name": "five by five",
+      "call": "quiet_queens(5)",
+      "expected": "10"
+    },
+    {
+      "name": "six by six has fewer than five",
+      "call": "quiet_queens(6)",
+      "expected": "4"
+    },
+    {
+      "name": "the full chessboard",
+      "call": "quiet_queens(8)",
+      "expected": "92"
+    }
+  ]
+}

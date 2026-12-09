@@ -1,0 +1,58 @@
+{
+  "id": "stack-matched-pairs",
+  "title": "The last thing opened is the first thing closed",
+  "family": "Stack",
+  "seniority": "Junior",
+  "entryPoint": "is_balanced",
+  "scaffold": "def is_balanced(text):",
+  "referenceSolution": "    partner = {')': '(', ']': '[', '}': '{'}\n    opened = []\n    for character in text:\n        if character in '([{':\n            opened.append(character)\n        elif character in partner:\n            if not opened or opened.pop() != partner[character]:\n                return False\n    return not opened",
+  "exampleTests": [
+    {
+      "name": "nested brackets of every kind among other characters",
+      "call": "is_balanced('(a[b]{c})')",
+      "expected": "True"
+    },
+    {
+      "name": "a closer of the wrong kind",
+      "call": "is_balanced('(]')",
+      "expected": "False"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "nothing at all",
+      "call": "is_balanced('')",
+      "expected": "True"
+    },
+    {
+      "name": "no brackets at all",
+      "call": "is_balanced('no brackets at all')",
+      "expected": "True"
+    },
+    {
+      "name": "opened and never closed",
+      "call": "is_balanced('((')",
+      "expected": "False"
+    },
+    {
+      "name": "closed and never opened",
+      "call": "is_balanced('())')",
+      "expected": "False"
+    },
+    {
+      "name": "matched kinds, crossed nesting",
+      "call": "is_balanced('([)]')",
+      "expected": "False"
+    },
+    {
+      "name": "deep, wide nesting",
+      "call": "is_balanced('{[()()]}')",
+      "expected": "True"
+    },
+    {
+      "name": "a long run of nesting",
+      "call": "is_balanced('(' * 5000 + ')' * 5000)",
+      "expected": "True"
+    }
+  ]
+}

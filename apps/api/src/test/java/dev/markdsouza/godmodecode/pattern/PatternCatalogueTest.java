@@ -9,7 +9,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -73,6 +76,15 @@ class PatternCatalogueTest extends AbstractIntegrationTest {
                     .as("the Scaffold of %s differs between the two catalogues", slug)
                     .isEqualTo(judged.path("scaffold").asText());
 
+            // The judge's suite executes its copy of the reference solution
+            // against its tests in CI — the activation gate, run before deploy.
+            // That proves the copy here only if the two are the same text.
+            assertThat(jdbc.queryForObject(
+                            "SELECT reference_solution FROM patterns WHERE slug = ?", String.class, slug))
+                    .as("the reference solution of %s differs, so the judge's suite proves an answer "
+                            + "the activation gate will never be given", slug)
+                    .isEqualTo(judged.path("referenceSolution").asText());
+
             assertThat(testsInTheDatabase(slug, false))
                     .as("the Example Tests of %s differ, so the player is shown a contract "
                             + "nothing judges them against", slug)
@@ -85,6 +97,43 @@ class PatternCatalogueTest extends AbstractIntegrationTest {
                     .as("the Hidden Tests of %s differ, so the gate proves the reference solution "
                             + "against tests the curator did not write", slug)
                     .isEqualTo(testsIn(judged.path("hiddenTests")));
+        }
+    }
+
+    @Test
+    @DisplayName("the launch catalogue covers every Family, six Junior, eight Senior and five Principal")
+    void theLaunchCatalogueCoversEveryFamilyAtEverySeniority() {
+        assertThat(jdbc.queryForList("SELECT DISTINCT family FROM patterns", String.class))
+                .as("a Family with no Pattern in it is an empty tab on the browse screen")
+                .containsExactlyInAnyOrder(Arrays.stream(Family.values()).map(Family::name).toArray(String[]::new));
+
+        Map<String, Integer> bySeniority = new HashMap<>();
+        jdbc.query(
+                "SELECT seniority, count(*) AS n FROM patterns GROUP BY seniority",
+                row -> {
+                    bySeniority.put(row.getString("seniority"), row.getInt("n"));
+                });
+        assertThat(bySeniority).isEqualTo(Map.of("JUNIOR", 6, "SENIOR", 8, "PRINCIPAL", 5));
+    }
+
+    @Test
+    @DisplayName("every Pattern carries at least six tests, exactly two of them Example Tests")
+    void everyPatternCarriesEnoughTests() {
+        List<Map<String, Object>> counts = jdbc.queryForList(
+                """
+                SELECT p.slug,
+                       count(t.id) AS total,
+                       count(t.id) FILTER (WHERE NOT t.hidden) AS examples
+                FROM patterns p LEFT JOIN pattern_tests t ON t.pattern_id = p.id
+                GROUP BY p.slug
+                """);
+        for (Map<String, Object> pattern : counts) {
+            assertThat(((Number) pattern.get("total")).intValue())
+                    .as("tests on %s", pattern.get("slug"))
+                    .isGreaterThanOrEqualTo(6);
+            assertThat(((Number) pattern.get("examples")).intValue())
+                    .as("Example Tests on %s -- the player is shown two", pattern.get("slug"))
+                    .isEqualTo(2);
         }
     }
 

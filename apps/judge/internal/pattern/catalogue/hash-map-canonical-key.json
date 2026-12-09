@@ -1,0 +1,48 @@
+{
+  "id": "hash-map-canonical-key",
+  "title": "File things under a key they all share",
+  "family": "Hash Map",
+  "seniority": "Senior",
+  "entryPoint": "group_by_letters",
+  "scaffold": "def group_by_letters(words):",
+  "referenceSolution": "    groups = {}\n    for word in words:\n        groups.setdefault(''.join(sorted(word)), []).append(word)\n    return list(groups.values())",
+  "exampleTests": [
+    {
+      "name": "three groups of different sizes",
+      "call": "group_by_letters(['listen', 'google', 'silent', 'enlist', 'gogole', 'cat'])",
+      "expected": "[['listen', 'silent', 'enlist'], ['google', 'gogole'], ['cat']]"
+    },
+    {
+      "name": "no words at all",
+      "call": "group_by_letters([])",
+      "expected": "[]"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "a single word",
+      "call": "group_by_letters(['a'])",
+      "expected": "[['a']]"
+    },
+    {
+      "name": "groups of different word lengths",
+      "call": "group_by_letters(['ab', 'ba', 'abc', 'cab', 'bca', 'xyz'])",
+      "expected": "[['ab', 'ba'], ['abc', 'cab', 'bca'], ['xyz']]"
+    },
+    {
+      "name": "empty words belong together",
+      "call": "group_by_letters(['', ''])",
+      "expected": "[['', '']]"
+    },
+    {
+      "name": "how many of each letter matters, not just which",
+      "call": "group_by_letters(['aab', 'aba', 'abb'])",
+      "expected": "[['aab', 'aba'], ['abb']]"
+    },
+    {
+      "name": "case matters",
+      "call": "group_by_letters(['Tea', 'eat'])",
+      "expected": "[['Tea'], ['eat']]"
+    }
+  ]
+}

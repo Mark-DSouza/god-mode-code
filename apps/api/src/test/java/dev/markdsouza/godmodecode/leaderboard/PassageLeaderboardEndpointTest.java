@@ -6,7 +6,6 @@ import dev.markdsouza.godmodecode.AbstractIntegrationTest;
 import dev.markdsouza.godmodecode.Browser;
 import dev.markdsouza.godmodecode.typing.Discipline;
 import dev.markdsouza.godmodecode.typing.TypingRun;
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -359,7 +358,7 @@ class PassageLeaderboardEndpointTest extends AbstractIntegrationTest {
         // The one test here that does not aim its Passage, because it cannot:
         // this is the real path, and which Passage a player gets is the server's
         // choice. Whatever came back is what the board is read for.
-        TypingRun run = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(30));
+        TypingRun run = browser.types(jdbc, Discipline.QUOTES, 60);
 
         Leaderboard board = read(browser, run.passageId());
 

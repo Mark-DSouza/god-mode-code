@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,14 +32,22 @@ class PatternEndpointTest extends JudgedIntegrationTest {
     private static final String HASH_MAP = "hash-map-seen-lookup";
     private static final String SLIDING_WINDOW = "sliding-window-longest-unique";
 
-    /** Both shipped Patterns have two Example Tests and four Hidden ones. */
-    private static final int TESTS_PER_SHIPPED_PATTERN = 6;
-
     @Autowired
     TestRestTemplate http;
 
     @Autowired
     JdbcTemplate jdbc;
+
+    /**
+     * Every shipped Pattern's reference solution passes, so the gate's answer
+     * about an invented Pattern is not muddied by the real ones. Before the
+     * test invents anything, so the invented Pattern keeps the answer the test
+     * gives it.
+     */
+    @BeforeEach
+    void theShippedCataloguePasses() {
+        StubJudge.passesTheCatalogue(jdbc);
+    }
 
     /**
      * Patterns invented by a test are cleared up; the shipped catalogue is left
@@ -93,11 +102,22 @@ class PatternEndpointTest extends JudgedIntegrationTest {
         activateTheShippedCatalogue();
 
         assertThat(slugsOf(browse(""))).contains(HASH_MAP, SLIDING_WINDOW);
-        assertThat(slugsOf(browse("?family=SLIDING_WINDOW"))).containsExactly(SLIDING_WINDOW);
-        assertThat(slugsOf(browse("?seniority=JUNIOR"))).containsExactly(HASH_MAP);
+
+        Pattern[] slidingWindows = browse("?family=SLIDING_WINDOW");
+        assertThat(slugsOf(slidingWindows)).contains(SLIDING_WINDOW).doesNotContain(HASH_MAP);
+        assertThat(slidingWindows).extracting(Pattern::family).containsOnly(Family.SLIDING_WINDOW);
+
+        Pattern[] juniors = browse("?seniority=JUNIOR");
+        assertThat(slugsOf(juniors)).contains(HASH_MAP).doesNotContain(SLIDING_WINDOW);
+        assertThat(juniors).extracting(Pattern::seniority).containsOnly(Seniority.JUNIOR);
+
         // The two narrowings compose, and a Family with nothing at that
-        // Seniority is empty rather than an error.
-        assertThat(browse("?family=SLIDING_WINDOW&seniority=JUNIOR")).isEmpty();
+        // Seniority is empty rather than an error. The launch catalogue's Graph
+        // Patterns are all Senior or harder.
+        assertThat(browse("?family=SLIDING_WINDOW&seniority=SENIOR"))
+                .extracting(Pattern::slug)
+                .containsExactly(SLIDING_WINDOW);
+        assertThat(browse("?family=GRAPH&seniority=JUNIOR")).isEmpty();
     }
 
     @Test
@@ -189,14 +209,11 @@ class PatternEndpointTest extends JudgedIntegrationTest {
     /**
      * Runs the gate and returns what it made of one Pattern.
      *
-     * Everything else awaiting activation is told to pass, so the answer is
-     * about the Pattern the test is actually asking about rather than about
-     * whatever a previous test left behind.
+     * Everything else awaiting activation was told to pass before the test
+     * began, so the answer is about the Pattern the test is actually asking
+     * about rather than about whatever a previous test left behind.
      */
     private PatternActivation activate(String slug) {
-        StubJudge.answers(HASH_MAP, "passed", TESTS_PER_SHIPPED_PATTERN, TESTS_PER_SHIPPED_PATTERN);
-        StubJudge.answers(SLIDING_WINDOW, "passed", TESTS_PER_SHIPPED_PATTERN, TESTS_PER_SHIPPED_PATTERN);
-
         PatternActivation[] activations = http.postForObject("/api/patterns/activations", null, PatternActivation[].class);
         return Arrays.stream(activations)
                 .filter(activation -> activation.slug().equals(slug))
@@ -205,8 +222,6 @@ class PatternEndpointTest extends JudgedIntegrationTest {
     }
 
     private void activateTheShippedCatalogue() {
-        StubJudge.answers(HASH_MAP, "passed", TESTS_PER_SHIPPED_PATTERN, TESTS_PER_SHIPPED_PATTERN);
-        StubJudge.answers(SLIDING_WINDOW, "passed", TESTS_PER_SHIPPED_PATTERN, TESTS_PER_SHIPPED_PATTERN);
         http.postForObject("/api/patterns/activations", null, PatternActivation[].class);
     }
 

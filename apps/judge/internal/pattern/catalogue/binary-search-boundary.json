@@ -1,0 +1,48 @@
+{
+  "id": "binary-search-boundary",
+  "title": "Find where the answer changes from no to yes",
+  "family": "Binary Search",
+  "seniority": "Senior",
+  "entryPoint": "first_at_least",
+  "scaffold": "def first_at_least(numbers, target):",
+  "referenceSolution": "    low, high = 0, len(numbers)\n    while low < high:\n        middle = (low + high) // 2\n        if numbers[middle] < target:\n            low = middle + 1\n        else:\n            high = middle\n    return low",
+  "exampleTests": [
+    {
+      "name": "the first of several equal values",
+      "call": "first_at_least([1, 3, 3, 3, 5], 3)",
+      "expected": "1"
+    },
+    {
+      "name": "larger than everything",
+      "call": "first_at_least([1, 2, 3], 10)",
+      "expected": "3"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "an empty list",
+      "call": "first_at_least([], 4)",
+      "expected": "0"
+    },
+    {
+      "name": "smaller than everything",
+      "call": "first_at_least([5, 6], 1)",
+      "expected": "0"
+    },
+    {
+      "name": "every value is equal to the target",
+      "call": "first_at_least([2, 2, 2, 2], 2)",
+      "expected": "0"
+    },
+    {
+      "name": "the target falls between two values",
+      "call": "first_at_least([1, 2, 4, 8], 5)",
+      "expected": "3"
+    },
+    {
+      "name": "a long input",
+      "call": "first_at_least(list(range(0, 400000, 2)), 123457)",
+      "expected": "61729"
+    }
+  ]
+}

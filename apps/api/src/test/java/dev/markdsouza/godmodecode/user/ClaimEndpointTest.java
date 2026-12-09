@@ -83,7 +83,7 @@ class ClaimEndpointTest extends JudgedIntegrationTest {
 
     @BeforeEach
     void theCatalogueIsActivated() {
-        StubJudge.answers(HASH_MAP, "passed", TESTS, TESTS);
+        StubJudge.passesTheCatalogue(jdbc);
         http.postForObject("/api/patterns/activations", null, PatternActivation[].class);
     }
 
@@ -91,7 +91,7 @@ class ClaimEndpointTest extends JudgedIntegrationTest {
     @DisplayName("a first-time Claim preserves the Runs already recorded and retires the generated Handle")
     void firstTimeClaimPreservesRuns() {
         Browser browser = Browser.arrivingAt(http);
-        TypingRun run = browser.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(20));
+        TypingRun run = browser.types(jdbc, Discipline.QUOTES, 90);
 
         ResponseEntity<User> response = browser.claims(tokenFor("github|new-player"), "CHOSEN_HANDLE", User.class);
 
@@ -161,12 +161,12 @@ class ClaimEndpointTest extends JudgedIntegrationTest {
     @DisplayName("signing in to a User that already exists merges the Unclaimed User's Runs in, silently")
     void signingInMergesRuns() {
         Browser registered = Browser.arrivingAt(http);
-        TypingRun oldRun = registered.types(jdbc, Discipline.PROSE, Duration.ofSeconds(30));
+        TypingRun oldRun = registered.types(jdbc, Discipline.PROSE, 60);
         String subject = "github|returning-player";
         registered.claims(tokenFor(subject), "REGISTERED_PLAYER", User.class);
 
         Browser guestSession = Browser.arrivingAt(http);
-        TypingRun newRun = guestSession.types(jdbc, Discipline.QUOTES, Duration.ofSeconds(25));
+        TypingRun newRun = guestSession.types(jdbc, Discipline.QUOTES, 72);
         var guestId = guestSession.user().id();
 
         // No prompt, no conflict to resolve: the response is 200, the existing

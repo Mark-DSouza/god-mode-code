@@ -48,8 +48,9 @@ public final class Browser {
      *
      * A Run cannot be longer than the window the server itself watched go past,
      * and inside a test suite that window is a few milliseconds old. Two minutes
-     * is longer than any Run a test has reason to describe and well inside the
-     * ten a Challenge is live for.
+     * is longer than any Solve Run a test has reason to describe and well inside
+     * the twenty a Pattern is live for; {@link #types} holds it on top of the
+     * Typing Run's own length, which depends on the Passage it was handed.
      */
     private static final Duration HELD = Duration.ofMinutes(2);
 
@@ -136,17 +137,24 @@ public final class Browser {
     }
 
     /**
-     * Plays one Typing Run: asks for a Passage in this Discipline, takes this
-     * long over it, and transcribes it perfectly.
+     * Plays one Typing Run: asks for a Passage in this Discipline, transcribes
+     * it perfectly at about this speed.
      *
      * Here rather than in each test class because three of them wanted it and
      * none of them wanted the plumbing — the interesting part of such a test is
      * how fast the Run was and in which Discipline, not the rewind that makes
      * the duration believable.
+     *
+     * A speed rather than a duration because the Passage is whichever one the
+     * server picks, and the catalogue's lengths vary several-fold on purpose. A
+     * fixed duration over a random Passage is a random speed: "twenty seconds"
+     * is a fast Run of one Passage and an implausible one of another.
      */
-    public TypingRun types(JdbcTemplate jdbc, Discipline discipline, Duration took) {
+    public TypingRun types(JdbcTemplate jdbc, Discipline discipline, int wpm) {
         Challenge challenge = isHanded(discipline);
-        rewind(jdbc, challenge, HELD);
+        Duration took = Duration.ofMillis(
+                Math.round(challenge.passage().characterCount() / 5.0 / wpm * 60_000));
+        rewind(jdbc, challenge, took.plus(HELD));
         TypingRun run = submits(perfectRun(challenge, took), TypingRun.class).getBody();
         assertThat(run).as("the Run was not recorded").isNotNull();
         return run;

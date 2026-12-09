@@ -1,0 +1,53 @@
+{
+  "id": "hash-map-frequency-count",
+  "title": "Count everything once, then ask",
+  "family": "Hash Map",
+  "seniority": "Junior",
+  "entryPoint": "first_unrepeated",
+  "scaffold": "def first_unrepeated(text):",
+  "referenceSolution": "    counts = {}\n    for character in text:\n        counts[character] = counts.get(character, 0) + 1\n    for character in text:\n        if counts[character] == 1:\n            return character\n    return ''",
+  "exampleTests": [
+    {
+      "name": "the unique character is in the middle",
+      "call": "first_unrepeated('swiss')",
+      "expected": "'w'"
+    },
+    {
+      "name": "every character repeats",
+      "call": "first_unrepeated('aabb')",
+      "expected": "''"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "nothing to count",
+      "call": "first_unrepeated('')",
+      "expected": "''"
+    },
+    {
+      "name": "a single character",
+      "call": "first_unrepeated('z')",
+      "expected": "'z'"
+    },
+    {
+      "name": "the first character repeats later",
+      "call": "first_unrepeated('stress')",
+      "expected": "'t'"
+    },
+    {
+      "name": "two candidates, the earlier one wins",
+      "call": "first_unrepeated('abcabd')",
+      "expected": "'c'"
+    },
+    {
+      "name": "case matters",
+      "call": "first_unrepeated('Aa')",
+      "expected": "'A'"
+    },
+    {
+      "name": "the answer is the last character of a long input",
+      "call": "first_unrepeated('ab' * 5000 + 'c')",
+      "expected": "'c'"
+    }
+  ]
+}

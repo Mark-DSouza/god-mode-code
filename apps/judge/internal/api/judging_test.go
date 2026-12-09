@@ -34,6 +34,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/Mark-DSouza/god-mode-code/apps/judge/internal/api"
 	"github.com/Mark-DSouza/god-mode-code/apps/judge/internal/judging"
@@ -374,6 +375,51 @@ func TestASecondPatternIsJudgedOnItsOwnTests(t *testing.T) {
 	}
 	if judged.TestsPassed != 6 || judged.TestsTotal != 6 {
 		t.Errorf("counts = %d/%d, want 6/6", judged.TestsPassed, judged.TestsTotal)
+	}
+}
+
+// The activation gate, run in CI rather than only against a deployed judge.
+//
+// The gate in the backend proves a Pattern's tests are correct by having the
+// judge execute its reference solution against them, and only a passing Pattern
+// is ever served. But it runs after deploy, so a curator's broken test would
+// reach production as a Pattern that quietly never activates. This runs the same
+// check through the same seam — the reference solution, assembled with its
+// Scaffold the way the backend assembles a submission, judged by real Python —
+// for every Pattern in the catalogue, so broken content fails the build instead.
+//
+// The backend's PatternCatalogueTest is the other half: it holds every
+// reference solution and Scaffold here equal to the ones the database ships, so
+// what passes here is what the gate will be asked to pass.
+func TestEveryShippedReferenceSolutionPassesItsOwnTests(t *testing.T) {
+	judge := startJudging(t, judgeOptions{})
+
+	catalogue, err := pattern.Embedded()
+	if err != nil {
+		t.Fatalf("loading the Pattern catalogue: %v", err)
+	}
+	for _, id := range catalogue.IDs() {
+		p, _ := catalogue.Lookup(id)
+		t.Run(id, func(t *testing.T) {
+			if len(p.ExampleTests) != 2 {
+				t.Errorf("%d Example Tests, want 2: the player is shown exactly two", len(p.ExampleTests))
+			}
+			total := len(p.ExampleTests) + len(p.HiddenTests)
+			if total < 6 {
+				t.Errorf("%d tests, want at least 6", total)
+			}
+
+			// SubmittedProgram.assemble in the backend: the Scaffold with its
+			// trailing whitespace stripped, a newline, then the written lines
+			// untouched. Anything else would prove a program nobody is sent.
+			source := strings.TrimRightFunc(p.Scaffold, unicode.IsSpace) + "\n" + p.ReferenceSolution
+
+			judged := judge.judge(t, id, source)
+			if judged.Verdict != judging.VerdictPassed || judged.TestsPassed != total || judged.TestsTotal != total {
+				t.Errorf("the reference solution was judged %s, %d of %d tests (want all %d): %s",
+					judged.Verdict, judged.TestsPassed, judged.TestsTotal, total, judged.Detail)
+			}
+		})
 	}
 }
 

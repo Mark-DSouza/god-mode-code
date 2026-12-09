@@ -1,0 +1,53 @@
+{
+  "id": "dp-rolling-state",
+  "title": "Remember only what the next step needs",
+  "family": "Dynamic Programming",
+  "seniority": "Senior",
+  "entryPoint": "best_non_adjacent",
+  "scaffold": "def best_non_adjacent(values):",
+  "referenceSolution": "    take, skip = 0, 0\n    for value in values:\n        take, skip = skip + value, max(take, skip)\n    return max(take, skip)",
+  "exampleTests": [
+    {
+      "name": "the two ends",
+      "call": "best_non_adjacent([5, 1, 1, 5])",
+      "expected": "10"
+    },
+    {
+      "name": "nothing to choose",
+      "call": "best_non_adjacent([])",
+      "expected": "0"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "a single number",
+      "call": "best_non_adjacent([4])",
+      "expected": "4"
+    },
+    {
+      "name": "skipping two in a row pays",
+      "call": "best_non_adjacent([2, 1, 1, 2])",
+      "expected": "4"
+    },
+    {
+      "name": "two large values far apart",
+      "call": "best_non_adjacent([10, 1, 1, 10, 1])",
+      "expected": "20"
+    },
+    {
+      "name": "every other number",
+      "call": "best_non_adjacent([3, 2, 5, 10, 7])",
+      "expected": "15"
+    },
+    {
+      "name": "one number beats both neighbours",
+      "call": "best_non_adjacent([1, 100, 1])",
+      "expected": "100"
+    },
+    {
+      "name": "a long row of ones",
+      "call": "best_non_adjacent([1] * 10001)",
+      "expected": "5001"
+    }
+  ]
+}

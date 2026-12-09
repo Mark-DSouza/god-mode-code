@@ -1,0 +1,48 @@
+{
+  "id": "heap-bounded-k",
+  "title": "Keep a small heap of the best so far",
+  "family": "Heap",
+  "seniority": "Senior",
+  "entryPoint": "largest_k",
+  "scaffold": "import heapq\n\n\ndef largest_k(numbers, k):",
+  "referenceSolution": "    best = []\n    for number in numbers:\n        heapq.heappush(best, number)\n        if len(best) > k:\n            heapq.heappop(best)\n    return sorted(best, reverse=True)",
+  "exampleTests": [
+    {
+      "name": "three of six",
+      "call": "largest_k([3, 1, 5, 12, 2, 11], 3)",
+      "expected": "[12, 11, 5]"
+    },
+    {
+      "name": "one of one",
+      "call": "largest_k([4], 1)",
+      "expected": "[4]"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "repeated values count separately",
+      "call": "largest_k([5, 5, 5, 1], 2)",
+      "expected": "[5, 5]"
+    },
+    {
+      "name": "k is the whole list",
+      "call": "largest_k([2, 1, 3], 3)",
+      "expected": "[3, 2, 1]"
+    },
+    {
+      "name": "negative numbers",
+      "call": "largest_k([-1, -7, -3], 2)",
+      "expected": "[-1, -3]"
+    },
+    {
+      "name": "asking for nothing",
+      "call": "largest_k([9, 8], 0)",
+      "expected": "[]"
+    },
+    {
+      "name": "two of a long input",
+      "call": "largest_k(list(range(100000)), 2)",
+      "expected": "[99999, 99998]"
+    }
+  ]
+}

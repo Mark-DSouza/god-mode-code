@@ -1,0 +1,53 @@
+{
+  "id": "two-pointers-fast-slow",
+  "title": "A runner who laps a walker has found a loop",
+  "family": "Two Pointers",
+  "seniority": "Senior",
+  "entryPoint": "loop_entry",
+  "scaffold": "def loop_entry(links):",
+  "referenceSolution": "    slow = fast = 0\n    while fast != -1 and links[fast] != -1:\n        slow, fast = links[slow], links[links[fast]]\n        if slow == fast:\n            slow = 0\n            while slow != fast:\n                slow, fast = links[slow], links[fast]\n            return slow\n    return -1",
+  "exampleTests": [
+    {
+      "name": "the loop starts after one step",
+      "call": "loop_entry([1, 2, 3, 1])",
+      "expected": "1"
+    },
+    {
+      "name": "the chain ends",
+      "call": "loop_entry([1, 2, -1])",
+      "expected": "-1"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "the first slot points to itself",
+      "call": "loop_entry([0])",
+      "expected": "0"
+    },
+    {
+      "name": "the chain ends immediately",
+      "call": "loop_entry([-1])",
+      "expected": "-1"
+    },
+    {
+      "name": "a lead-in before the loop",
+      "call": "loop_entry([1, 2, 3, 4, 5, 3])",
+      "expected": "3"
+    },
+    {
+      "name": "the whole chain is the loop",
+      "call": "loop_entry([2, 0, 1])",
+      "expected": "0"
+    },
+    {
+      "name": "a loop the chain never reaches",
+      "call": "loop_entry([2, 1, -1])",
+      "expected": "-1"
+    },
+    {
+      "name": "a long lead-in and a long loop",
+      "call": "loop_entry(list(range(1, 1000)) + [500])",
+      "expected": "500"
+    }
+  ]
+}

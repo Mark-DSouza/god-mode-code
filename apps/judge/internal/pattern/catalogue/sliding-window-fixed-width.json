@@ -1,0 +1,48 @@
+{
+  "id": "sliding-window-fixed-width",
+  "title": "Slide the frame: one in, one out",
+  "family": "Sliding Window",
+  "seniority": "Junior",
+  "entryPoint": "best_run_of",
+  "scaffold": "def best_run_of(numbers, width):",
+  "referenceSolution": "    total = sum(numbers[:width])\n    best = total\n    for right in range(width, len(numbers)):\n        total += numbers[right] - numbers[right - width]\n        best = max(best, total)\n    return best",
+  "exampleTests": [
+    {
+      "name": "the best window is at the end",
+      "call": "best_run_of([1, 4, 2, 10, 2, 3, 1, 0, 20], 4)",
+      "expected": "24"
+    },
+    {
+      "name": "one number, one window",
+      "call": "best_run_of([5], 1)",
+      "expected": "5"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "name": "every number is negative",
+      "call": "best_run_of([-3, -1, -2], 2)",
+      "expected": "-3"
+    },
+    {
+      "name": "the window is the whole list",
+      "call": "best_run_of([3, 1, 4], 3)",
+      "expected": "8"
+    },
+    {
+      "name": "a width of one is the largest number",
+      "call": "best_run_of([1, 2, 3, 4, 5], 1)",
+      "expected": "5"
+    },
+    {
+      "name": "a positive and its negative cancel out",
+      "call": "best_run_of([0, 0, 7, -7, 0], 2)",
+      "expected": "7"
+    },
+    {
+      "name": "a long input",
+      "call": "best_run_of(list(range(10000)), 3)",
+      "expected": "29994"
+    }
+  ]
+}

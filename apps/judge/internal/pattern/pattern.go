@@ -56,6 +56,11 @@ type Pattern struct {
 	// The judge does not use it; it travels with the Pattern so the catalogue
 	// stays one description of one thing.
 	Scaffold string `json:"scaffold"`
+	// ReferenceSolution is a known-good body for the Scaffold. Judging never
+	// reads it and nothing serves it; it is here so the judge's own suite can
+	// run the activation gate over the whole catalogue in CI. The backend holds
+	// the same text and its catalogue test keeps the two equal.
+	ReferenceSolution string `json:"referenceSolution"`
 	// ExampleTests are shown to the player, so their failure is revealed in
 	// full. HiddenTests are never shown, so their failure is only ever a count
 	// (CONTEXT.md).

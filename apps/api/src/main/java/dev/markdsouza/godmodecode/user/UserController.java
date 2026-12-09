@@ -1,13 +1,16 @@
 package dev.markdsouza.godmodecode.user;
 
 import dev.markdsouza.godmodecode.config.OpenApiConfig;
+import dev.markdsouza.godmodecode.integrity.ClientAddress;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Optional;
 import org.springframework.http.HttpHeaders;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,10 +42,12 @@ public class UserController {
 
     private final UserService users;
     private final RecognitionCookie cookie;
+    private final Turnstile turnstile;
 
-    UserController(UserService users, RecognitionCookie cookie) {
+    UserController(UserService users, RecognitionCookie cookie, Turnstile turnstile) {
         this.users = users;
         this.cookie = cookie;
+        this.turnstile = turnstile;
     }
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -55,6 +61,9 @@ public class UserController {
                     A browser that already holds a valid cookie is told who it is instead, with \
                     200 — so a retry, a double submit or a second tab cannot strand the Runs the \
                     first User already has.
+
+                    Where a challenge widget is configured, creating a User needs the token it \
+                    issued; a browser that is already someone is never asked for one.
                     """)
     @ApiResponses({
         @ApiResponse(
@@ -68,10 +77,22 @@ public class UserController {
                 description = "This browser was already someone, and still is",
                 content = @Content(
                         mediaType = MediaType.APPLICATION_JSON_VALUE,
-                        schema = @Schema(implementation = User.class)))
+                        schema = @Schema(implementation = User.class))),
+        @ApiResponse(
+                responseCode = "403",
+                description = "The challenge widget did not vouch for this browser",
+                content = @Content),
+        @ApiResponse(
+                responseCode = "429",
+                description = "Too many Users from this address, too quickly. Retry-After says when to try again",
+                content = @Content)
     })
     public ResponseEntity<User> create(
-            @CookieValue(name = RecognitionCookie.NAME, required = false) String recognitionKey) {
+            @CookieValue(name = RecognitionCookie.NAME, required = false) String recognitionKey,
+            @Parameter(description = "The token the challenge widget issued, where one is configured")
+                    @RequestHeader(name = Turnstile.HEADER, required = false)
+                    String turnstileToken,
+            HttpServletRequest request) {
         // This is the one request on the site that cannot be safely repeated, and
         // browsers repeat requests. Checking first costs a single indexed lookup
         // and removes the whole class of "reload created a second me".
@@ -80,6 +101,11 @@ public class UserController {
             // No Set-Cookie: the browser already holds the right key, and
             // reissuing one can only lose it.
             return ResponseEntity.ok(alreadySomeone.get());
+        }
+
+        // After the check above, not before: only creating somebody is guarded.
+        if (!turnstile.vouchesFor(turnstileToken, ClientAddress.of(request))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
         UserService.Arrival arrival = users.createUnclaimedUser();

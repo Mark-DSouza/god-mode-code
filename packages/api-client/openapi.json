@@ -25,6 +25,9 @@
     "name" : "Patterns",
     "description" : "The Code Discipline's catalogue"
   }, {
+    "name" : "Issues",
+    "description" : "The server's record of a Challenge handed out"
+  }, {
     "name" : "Profile",
     "description" : "Personal Bests and recent Runs, derived from a User's Runs"
   }, {
@@ -39,11 +42,19 @@
       "post" : {
         "tags" : [ "Users" ],
         "summary" : "Create an Unclaimed User",
-        "description" : "Creates a User with no credentials attached and a generated Handle, and sets the cookie that recognises this browser as them on later visits. Nothing is asked of the visitor.\n\nA browser that already holds a valid cookie is told who it is instead, with 200 — so a retry, a double submit or a second tab cannot strand the Runs the first User already has.\n",
+        "description" : "Creates a User with no credentials attached and a generated Handle, and sets the cookie that recognises this browser as them on later visits. Nothing is asked of the visitor.\n\nA browser that already holds a valid cookie is told who it is instead, with 200 — so a retry, a double submit or a second tab cannot strand the Runs the first User already has.\n\nWhere a challenge widget is configured, creating a User needs the token it issued; a browser that is already someone is never asked for one.\n",
         "operationId" : "create",
         "parameters" : [ {
           "name" : "gmc_recognition",
           "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "X-Turnstile-Token",
+          "in" : "header",
+          "description" : "The token the challenge widget issued, where one is configured",
           "required" : false,
           "schema" : {
             "type" : "string"
@@ -69,6 +80,12 @@
                 }
               }
             }
+          },
+          "403" : {
+            "description" : "The challenge widget did not vouch for this browser"
+          },
+          "429" : {
+            "description" : "Too many Users from this address, too quickly. Retry-After says when to try again"
           }
         }
       }
@@ -148,6 +165,9 @@
           "required" : true
         },
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Run as the server computed it",
             "content" : {
@@ -199,6 +219,9 @@
           "required" : true
         },
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Solve Run as judged and recorded, whatever the Verdict",
             "content" : {
@@ -257,6 +280,9 @@
           }
         } ],
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Challenge, and when it stops being answerable",
             "content" : {
@@ -324,6 +350,9 @@
           "required" : true
         },
         "responses" : {
+          "429" : {
+            "description" : "Too many of these, too quickly. Retry-After says when to try again"
+          },
           "201" : {
             "description" : "The Challenge, and when it stops being answerable",
             "content" : {
@@ -564,6 +593,38 @@
           },
           "404" : {
             "description" : "The Code Discipline, which is not ranked by WPM"
+          }
+        }
+      }
+    },
+    "/api/issues/{issueId}" : {
+      "delete" : {
+        "tags" : [ "Issues" ],
+        "summary" : "Abandon a Challenge without finishing it",
+        "description" : "What aborting a Run does. Nothing is recorded, and the Issue can no longer be answered — so a Passage read, abandoned and rehearsed cannot be submitted later (ADR-0003).\n\nAlways 204 for a recognised User: abandoning somebody else's Issue, or one that is already spent, changes nothing and says nothing about whether it exists.\n",
+        "operationId" : "abandon",
+        "parameters" : [ {
+          "name" : "gmc_recognition",
+          "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "issueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Nothing live is held under that id any more"
+          },
+          "401" : {
+            "description" : "This browser is nobody yet"
           }
         }
       }

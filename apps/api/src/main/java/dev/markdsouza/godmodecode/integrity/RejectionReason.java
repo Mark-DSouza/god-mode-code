@@ -34,8 +34,8 @@ public enum RejectionReason {
     /** A Run has already been verified against this Issue. Issues are single use. */
     ISSUE_ALREADY_USED("A Run has already been recorded against that Challenge."),
 
-    /** The User asked for another Challenge, which abandoned this one. */
-    ISSUE_SUPERSEDED("That Challenge was abandoned when you asked for another."),
+    /** The User asked for another Challenge, or walked away from this one. */
+    ISSUE_SUPERSEDED("That Challenge was abandoned."),
 
     /** The typed text does not correspond to the Passage that was issued. */
     PASSAGE_MISMATCH("The typed text does not correspond to the Passage that was issued."),

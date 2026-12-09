@@ -327,6 +327,42 @@ class TypingRunEndpointTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("a Challenge walked away from cannot be answered afterwards")
+    void aChallengeWalkedAwayFromIsRefused() {
+        Browser browser = Browser.arrivingAt(http);
+        Challenge walkedAwayFrom = browser.isHanded(Discipline.QUOTES);
+        Browser.rewind(jdbc, walkedAwayFrom, Duration.ofMinutes(1));
+
+        assertThat(browser.walksAwayFrom(walkedAwayFrom.issueId()).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+
+        // Escape records nothing, and leaves nothing behind to submit later:
+        // a Passage read, abandoned and rehearsed is no longer answerable.
+        assertRefused(
+                browser.submits(Browser.perfectRun(walkedAwayFrom, HALF_A_MINUTE), Rejection.class),
+                RejectionReason.ISSUE_SUPERSEDED);
+        assertThat(countRunsAgainst(walkedAwayFrom)).isZero();
+    }
+
+    @Test
+    @DisplayName("nobody can walk away from somebody else's Challenge on their behalf")
+    void walkingAwayFromAnotherUsersChallengeLeavesItLive() {
+        Browser mine = Browser.arrivingAt(http);
+        Browser theirs = Browser.arrivingAt(http);
+        Challenge theirChallenge = theirs.isHanded(Discipline.QUOTES);
+        Browser.rewind(jdbc, theirChallenge, Duration.ofMinutes(1));
+
+        // The same answer as for one's own: whether that id exists is not
+        // something a guesser is entitled to learn.
+        assertThat(mine.walksAwayFrom(theirChallenge.issueId()).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+
+        assertThat(theirs.submits(Browser.perfectRun(theirChallenge, HALF_A_MINUTE), TypingRun.class)
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
     @DisplayName("somebody else's Challenge is no Challenge at all")
     void anotherUsersChallengeIsRefused() {
         Browser mine = Browser.arrivingAt(http);

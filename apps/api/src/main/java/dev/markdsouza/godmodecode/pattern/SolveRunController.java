@@ -59,6 +59,10 @@ public class SolveRunController {
                     """)
     @ApiResponses({
         @ApiResponse(
+                responseCode = "429",
+                description = "Too many of these, too quickly. Retry-After says when to try again",
+                content = @Content),
+        @ApiResponse(
                 responseCode = "201",
                 description = "The Solve Run as judged and recorded, whatever the Verdict",
                 content = @Content(

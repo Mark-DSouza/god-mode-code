@@ -18,6 +18,8 @@ export interface paths {
          * @description Creates a User with no credentials attached and a generated Handle, and sets the cookie that recognises this browser as them on later visits. Nothing is asked of the visitor.
          *
          *     A browser that already holds a valid cookie is told who it is instead, with 200 — so a retry, a double submit or a second tab cannot strand the Runs the first User already has.
+         *
+         *     Where a challenge widget is configured, creating a User needs the token it issued; a browser that is already someone is never asked for one.
          */
         post: operations["create"];
         delete?: never;
@@ -295,6 +297,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/issues/{issueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Abandon a Challenge without finishing it
+         * @description What aborting a Run does. Nothing is recorded, and the Issue can no longer be answered — so a Passage read, abandoned and rehearsed cannot be submitted later (ADR-0003).
+         *
+         *     Always 204 for a recognised User: abandoning somebody else's Issue, or one that is already spent, changes nothing and says nothing about whether it exists.
+         */
+        delete: operations["abandon"];
         options?: never;
         head?: never;
         patch?: never;
@@ -809,7 +833,10 @@ export interface operations {
     create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token the challenge widget issued, where one is configured */
+                "X-Turnstile-Token"?: string;
+            };
             path?: never;
             cookie?: {
                 gmc_recognition?: string;
@@ -834,6 +861,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            /** @description The challenge widget did not vouch for this browser */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many Users from this address, too quickly. Retry-After says when to try again */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -924,6 +965,13 @@ export interface operations {
                     "application/json": components["schemas"]["Rejection"];
                 };
             };
+            /** @description Too many of these, too quickly. Retry-After says when to try again */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     submit_1: {
@@ -965,6 +1013,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Rejection"];
                 };
+            };
+            /** @description Too many of these, too quickly. Retry-After says when to try again */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description There is no Verdict to be had. Only the Code Discipline is affected */
             503: {
@@ -1008,6 +1063,13 @@ export interface operations {
             };
             /** @description No activated Pattern has that slug */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many of these, too quickly. Retry-After says when to try again */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1068,6 +1130,13 @@ export interface operations {
             };
             /** @description That Discipline has no Passages. Code never will (ADR-0004) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many of these, too quickly. Retry-After says when to try again */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1244,6 +1313,35 @@ export interface operations {
             };
             /** @description The Code Discipline, which is not ranked by WPM */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    abandon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueId: string;
+            };
+            cookie?: {
+                gmc_recognition?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nothing live is held under that id any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This browser is nobody yet */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

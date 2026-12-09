@@ -339,4 +339,25 @@ describe("the Solve Run result", () => {
     expect(editor()).toHaveValue("    return None");
     expect(screen.getByRole("button", { name: /^submit$/i })).toBeEnabled();
   });
+
+  it("gives up the Challenge when the player abandons it, and records nothing", async () => {
+    const backend = backendServing();
+    const abandoned: string[] = [];
+    server.use(
+      http.delete("/api/issues/:issueId", ({ params }) => {
+        abandoned.push(String(params.issueId));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+
+    await startSolving(user);
+    await user.click(editor());
+    await user.keyboard("    return None");
+    await user.click(screen.getByRole("button", { name: /abandon this challenge/i }));
+
+    await screen.findByRole("region", { name: /patterns/i });
+    await waitFor(() => expect(abandoned).toEqual([ISSUE_ID]));
+    expect(backend.submissions).toHaveLength(0);
+  });
 });
